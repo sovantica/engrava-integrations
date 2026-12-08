@@ -1,0 +1,194 @@
+# The release pipeline: a push to dev computes the next version from the Conventional Commit
+# history, builds the archives once, tags, and publishes to PyPI after an approval.
+#
+# semantic-release owns the version. Before it commits, tags or announces anything, its
+# `prepare` step runs this repository's gates, in the order .releaserc.json lists them:
+#
+#   1. scripts/release/check_target.py       the computed version equals release-target.json;
+#   2. the changelog plugin writes CHANGELOG.md;
+#   3. scripts/release/write_version.py      both version literals are written and read back;
+#   4. scripts/release/check_compatibility_record.py
+#                                            the README's record matches pyproject.toml, the
+#                                            index and the earlier release tags;
+#   5. scripts/release/build.sh              one build of the release commit's tree, then the
+#                                            gates on dist/, then the records. The build and
+#                                            the gates run in two containers
+#                                            (scripts/release/in_container.sh).
+#
+# semantic-release aborts the whole step at the first plugin that fails, and creates the tag
+# and pushes only after every `prepare` plugin has succeeded. So a refusal at any gate stops
+# the run before a commit, a tag or a release exists. That ordering comes from the plugin
+# contract, not from a job condition.
+#
+# When every commit since the last release is a type that releases nothing, `prepare` never
+# runs. The step after semantic-release then fails the job if the declared target has no tag
+# reachable from HEAD, so that outcome is not reported as a clean no-op.
+#
+# The release commit's own push triggers this workflow again. That run computes no release, and
+# the detection step reports none, because it compares the tags at HEAD before and after the
+# run instead of asking only whether a version tag points at HEAD.
+#
+# Credential boundary: semantic-release holds the App token, and every `prepare` command runs as
+# its descendant, where any process of the same user could read the token from /proc. So code
+# resolved from the package index at release time (the build tools, the packages the gates install)
+# runs only inside a container: the build in one, and the gates in another that mounts dist/
+# read-only, so the packages the install gate loads cannot change what the earlier gates passed. The
+# one Python package this job installs on the runner is `packaging`, from a hash-pinned requirements
+# file, before the token exists. The `publish` job installs nothing on its runner: its checks are
+# standard-library scripts, and `twine check` runs in a container with only the artefact's dist/ and
+# the scripts fetched at the tag mounted, both read-only.
+#
+# dist/ and release-records/ are uploaded as one artefact only when a release was published.
+# The `publish` job never checks out the source and never rebuilds: it downloads that artefact,
+# verifies it against the manifest and against the tag's tree, reconciles it with what PyPI
+# already lists, and uploads what is missing by trusted publishing. The `pypi` environment's
+# required approval is given after the tag and the GitHub Release exist, so a rejection leaves
+# an announced, unpublished version; the upload comes last because it cannot be undone.
+#
+# Only GitHub-owned and verified-publisher actions are used.
+
+name: Release
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: semantic-release (gated)
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.detect.outputs.published }}
+      version: ${{ steps.detect.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the release tools
+        shell: bash
+        run: python -m pip install --require-hashes -r scripts/release/host-requirements.txt
+      - name: Install gitleaks (pinned binary, checksum-verified)
+        shell: bash
+        run: bash scripts/release/install_gitleaks.sh
+      - name: Install semantic-release
+        shell: bash
+        run: |
+          npm install --no-save \
+            semantic-release@24.2.9 \
+            @semantic-release/commit-analyzer@13.0.1 \
+            @semantic-release/release-notes-generator@14.1.1 \
+            @semantic-release/changelog@6.0.3 \
+            @semantic-release/git@10.0.1 \
+            @semantic-release/exec@7.1.0 \
+            @semantic-release/github@11.0.6 \
+            conventional-changelog-conventionalcommits@8.0.0
+      - name: Generate the release app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - name: Record the tags at HEAD
+        shell: bash
+        run: python scripts/release/detect_release.py record "$RUNNER_TEMP/tags-before.txt"
+      - name: Run semantic-release
+        shell: bash
+        env:
+          # The app is a bypass actor on dev; the default token is not, and could not push the
+          # release commit and tag back to the protected branch.
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: npx semantic-release
+      - name: Detect whether a release was published
+        id: detect
+        shell: bash
+        run: python scripts/release/detect_release.py detect "$RUNNER_TEMP/tags-before.txt"
+      # No `if:` here, on purpose: the run this guards against is one the steps above treat as a
+      # clean no-op. The check proves a tag exists for the declared target, not that this run
+      # made it.
+      - name: Fail if the declared release target's tag is not reachable from HEAD
+        shell: bash
+        run: python scripts/release/check_target_published.py
+      # Retained for the maximum 90 days: the tag and the GitHub Release already exist when this
+      # artefact does, so if `publish` must be re-run after it expired the release could not be
+      # completed without a second build that no gate saw.
+      - name: Upload the verified release artefact
+        if: steps.detect.outputs.published == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ steps.detect.outputs.version }}
+          path: |
+            dist/
+            release-records/
+          if-no-files-found: error
+          retention-days: 90
+
+  publish:
+    name: publish the verified artefact to PyPI
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+    steps:
+      # No checkout: this job ships the bytes the release job already gated, so there is no
+      # source ref for it to resolve. The few scripts it runs are fetched at the release tag.
+      - name: Download the release artefact
+        uses: actions/download-artifact@v8
+        with:
+          name: release-${{ needs.release.outputs.version }}
+          path: artefact
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Fetch the release scripts at the tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir tools
+          for script in requirements.txt in_container.sh container_twine_check.sh verify_manifest.py check_tag_tree.py check_dist_metadata.py reconcile_pypi.py; do
+            gh api -H "Accept: application/vnd.github.raw" \
+              "repos/${GITHUB_REPOSITORY}/contents/scripts/release/${script}?ref=v${VERSION}" > "tools/${script}"
+          done
+      - name: Verify the artefact against the manifest
+        shell: bash
+        run: python tools/verify_manifest.py artefact
+      - name: Verify the tag's tree is the tree that was built
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/check_tag_tree.py --repository "$GITHUB_REPOSITORY" --version "$VERSION" --recorded artefact/release-records/release-tree.txt
+      - name: Check the metadata of the artefact that ships
+        shell: bash
+        run: bash tools/in_container.sh --ro "$PWD/tools" --ro "$PWD/artefact/dist" -- bash "$PWD/tools/container_twine_check.sh" "$PWD/tools" "$PWD/artefact/dist"
+      - name: Reconcile with what PyPI already lists
+        id: reconcile
+        shell: bash
+        run: python tools/reconcile_pypi.py --version "$VERSION" --dist artefact/dist --manifest artefact/release-records/SHA256SUMS --out upload
+      - name: Publish to PyPI (trusted publishing)
+        if: steps.reconcile.outputs.upload == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: upload

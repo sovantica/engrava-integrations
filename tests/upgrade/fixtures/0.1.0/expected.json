@@ -1,0 +1,33 @@
+{
+  "items": {
+    "session-a": [
+      {
+        "content": "session-a turn one",
+        "role": "user"
+      },
+      {
+        "content": "session-a reply one",
+        "role": "assistant"
+      }
+    ],
+    "session-b": [
+      {
+        "content": "session-b turn one",
+        "role": "user"
+      },
+      {
+        "content": "session-b reply one",
+        "role": "assistant"
+      },
+      {
+        "content": "session-b turn two",
+        "role": "user"
+      }
+    ]
+  },
+  "max_order_by_session": {
+    "session-a": 1791386990847515419,
+    "session-b": 1791386990850714662
+  },
+  "store_wide_max_order": 1791386990850714662
+}

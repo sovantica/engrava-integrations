@@ -1,0 +1,24 @@
+{
+  "canonical": [
+    "core",
+    "adapters",
+    "langgraph",
+    "adk",
+    "openai-agents",
+    "crewai",
+    "llamaindex",
+    "packaging",
+    "hooks",
+    "scripts",
+    "ci",
+    "build",
+    "deps",
+    "docs",
+    "readme",
+    "changelog",
+    "tests",
+    "repo",
+    "release"
+  ],
+  "deprecated": []
+}

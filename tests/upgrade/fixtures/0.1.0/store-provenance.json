@@ -1,0 +1,10 @@
+{
+  "adapter_version": "0.1.0",
+  "created_at": "2026-10-16T22:09:04.448991+00:00",
+  "database_sha256": "b0e57eef6cf829d78968bda251301e5b8cede310c2ab194387948789388aac48",
+  "engrava_version": "0.7.0",
+  "generator_path": "tests/upgrade/make_store_fixture.py",
+  "generator_sha256": "f3e92bd8909f6f5ec76c1470d4fc020c8af16d6086f7df848642e8003b6ea3ac",
+  "langgraph_version": "1.2.15",
+  "python_version": "3.13.7"
+}
