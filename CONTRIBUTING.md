@@ -98,7 +98,10 @@ ordinary part of the branch. Prefer `git merge --squash` over `git rebase -i` +
   goes straight into `dev`.
 - `dev` is the release trigger: merging a release branch into `dev` computes the version and
   publishes it. `main` follows `dev` by a forward merge, and a pull request into `main` comes
-  from `dev` only.
+  from `dev` only. Two workflows hold these invariants: `release-merge-discipline.yml` fails a
+  `release/*` branch when the commits on it that are not on `dev` include a merge commit, and
+  `main-carries-the-released-tag.yml` fails, daily and on every push to `main`, when `main` does
+  not contain the newest version tag.
 - Versions and the CHANGELOG are computed from Conventional Commit messages at release. There are
   no manual tags and no hand-written release sections.
 - A breaking change carries both `!` after the type or scope and a `BREAKING CHANGE:` footer.
