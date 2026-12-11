@@ -116,7 +116,7 @@ class TestGoogleAdkRangeSpecifier:
 
         Source: this file's own documented contract.
         """
-        assert "2.16.0" in _specifier("google-adk")
+        assert "2.16.1" in _specifier("google-adk")
 
     def test_rejects_the_version_below_the_floor(self) -> None:
         """Expected: Rejects the version below the floor.
@@ -253,7 +253,7 @@ def test_resolver_admits_google_adk_at_the_highest_tested_version() -> None:
 
     Control for the test above: differs only by an in-range pin, and succeeds.
     """
-    result = _resolver_result(f"{PROJECT_ROOT}[google-adk]", "google-adk==2.16.0")
+    result = _resolver_result(f"{PROJECT_ROOT}[google-adk]", "google-adk==2.16.1")
     assert result.returncode == 0
 
 
