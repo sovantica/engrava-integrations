@@ -12,9 +12,9 @@ from tests.conftest import requires_a_real_signal_to_one_thread, sigint_to_main_
 pytestmark = [pytest.mark.real_signal, requires_a_real_signal_to_one_thread]
 
 
-def _waiting_here(release: threading.Event) -> bool:
+def _waiting_here(release: threading.Event, timeout: float = 3) -> bool:
     """Park the main thread in an event wait, long enough to notice a signal that never comes."""
-    return release.wait(timeout=3)
+    return release.wait(timeout=timeout)
 
 
 def _sends_recorded(monkeypatch: pytest.MonkeyPatch, *, dropped: int) -> list[int]:
@@ -49,12 +49,14 @@ def test_a_dropped_first_signal_is_sent_again(monkeypatch: pytest.MonkeyPatch) -
         _waiting_here(threading.Event())
     assert len(sends) == 2
     assert signal.getsignal(signal.SIGINT) is original
+    assert not any("_fire" in thread.name for thread in threading.enumerate())
 
 
 def test_nothing_is_sent_once_the_signal_has_been_handled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The first signal that lands is the last one sent.
+    """After the interrupt lands, the main thread waits again where it was; no signal follows.
 
-    Expected: with no send dropped, exactly one signal is sent and the wait is interrupted.
+    Expected: back inside the same wait function, no send happens, and no second interrupt
+    reaches the block or its cleanup.
     Source: the helper's contract: it never sends once the signal has been delivered.
     """
     sends = _sends_recorded(monkeypatch, dropped=0)
@@ -63,5 +65,26 @@ def test_nothing_is_sent_once_the_signal_has_been_handled(monkeypatch: pytest.Mo
     with sigint_to_main_thread_when(phase, waiting_in="_waiting_here"):
         with pytest.raises(KeyboardInterrupt):
             _waiting_here(threading.Event())
-        threading.Event().wait(0.5)
-    assert len(sends) == 1
+        at_delivery = len(sends)
+        assert at_delivery >= 1
+        # The firer's predicate is true again here: only the delivered check can hold it back.
+        assert _waiting_here(threading.Event(), timeout=1) is False
+    assert len(sends) == at_delivery
+
+
+def test_a_second_run_of_the_handler_does_not_raise(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A signal that is still pending after the first one is handled must not interrupt again.
+
+    Expected: a SIGINT sent by hand after the helper's interrupt has landed is ignored.
+    Source: the helper's contract: exactly one KeyboardInterrupt is visible.
+    """
+    phase = threading.Event()
+    phase.set()
+    with sigint_to_main_thread_when(phase, waiting_in="_waiting_here"):
+        with pytest.raises(KeyboardInterrupt):
+            _waiting_here(threading.Event())
+        try:
+            signal.raise_signal(signal.SIGINT)
+            threading.Event().wait(0.05)
+        except KeyboardInterrupt:
+            pytest.fail("a second SIGINT raised a second KeyboardInterrupt")

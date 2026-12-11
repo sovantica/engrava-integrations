@@ -309,8 +309,7 @@ def test_a_tag_name_that_is_not_utf8_does_not_crash_the_check(tmp_path: Path) ->
     repo = _anchored(tmp_path)
     name = b"v0.0.1\xff"
     _tag_with_a_name_the_file_system_may_refuse(repo, name, git(repo, "rev-parse", "HEAD"))
-    # No file carries the name, so the test does not depend on what the file system allows.
-    assert not (repo / ".git" / "refs" / "tags" / os.fsdecode(name)).exists()
+    # No loose file carries the name, so the test does not depend on what the file system allows.
     assert sorted(path.name for path in (repo / ".git" / "refs" / "tags").iterdir()) == ["v0.0.0"]
     # Git itself lists the tag, so the script is shown a name it has to ignore.
     listed = subprocess.run(  # noqa: S603 -- fixed arguments in a disposable repository

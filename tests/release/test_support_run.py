@@ -10,7 +10,8 @@ from tests.release._support import run
 def test_output_that_is_not_utf8_is_decoded_not_raised() -> None:
     """A failing command's message must reach the test, not a decoding error.
 
-    Expected: stderr holding the byte 0xff comes back as text with U+FFFD in its place.
+    Expected: stderr holding the byte 0xff comes back as text with U+FFFD in its place, whatever the
+    locale's own encoding is.
     Source: the helper's contract: output is decoded leniently.
     """
     code = "import sys; sys.stderr.buffer.write(b'bad \\xff name'); sys.exit(3)"

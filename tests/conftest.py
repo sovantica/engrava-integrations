@@ -190,9 +190,10 @@ def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Itera
     in that gap is only flagged, and the thread then sleeps through it. So the
     signal is re-sent every 0.2 s while the main thread is still blocked in
     ``waiting_in``, until it has been handled or about 5 s have passed. Pending
-    signals coalesce, so the handler runs once, and nothing is sent after it
-    has. The handler raises ``KeyboardInterrupt``, as Python's own does; the
-    original SIGINT handler is restored on exit.
+    signals coalesce, so the handler runs once: it raises ``KeyboardInterrupt`` on its first
+    call only, and nothing is sent once it has run or the block has ended.
+    The original SIGINT handler is restored on exit, after the firer thread
+    has ended.
 
     Skipped by name on a platform with no ``signal.pthread_kill`` (Windows):
     there is no equivalent way to deliver a real signal to a specific
@@ -203,32 +204,48 @@ def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Itera
     main_ident = threading.main_thread().ident
     assert main_ident is not None
     delivered = threading.Event()
+    stop = threading.Event()
+    # Guards the firer's decision to send and the handler's decision to raise. Reentrant, since
+    # Python may run the handler again inside a running handler.
+    decision = threading.RLock()
 
     def _handler(signum: int, frame: FrameType | None) -> None:
-        delivered.set()
-        raise KeyboardInterrupt
-
-    original_handler = signal.signal(signal.SIGINT, _handler)
+        with decision:
+            first = not delivered.is_set() and not stop.is_set()
+            delivered.set()
+        if first:
+            raise KeyboardInterrupt
 
     def _fire() -> None:
+        # Bounded: the phase wait is at most 5 s, the loop ends at the deadline, and every pause
+        # is at most 0.2 s, so the thread ends within about 5.5 s of its start whatever happens.
         deadline = time.monotonic() + 5
         if not phase.wait(timeout=5):
             return
-        while not delivered.is_set() and time.monotonic() < deadline:
+        while not delivered.is_set() and not stop.is_set() and time.monotonic() < deadline:
             if not main_thread_is_blocked_in_a_wait(
                 waiting_in, timeout=max(0.0, deadline - time.monotonic())
             ):
                 return
-            signal.pthread_kill(main_ident, signal.SIGINT)
+            with decision:
+                if delivered.is_set() or stop.is_set():
+                    return
+                signal.pthread_kill(main_ident, signal.SIGINT)
             delivered.wait(timeout=0.2)
 
+    original_handler = signal.signal(signal.SIGINT, _handler)
     firer = threading.Thread(target=_fire, daemon=True)
-    firer.start()
     try:
+        firer.start()
         yield
     finally:
-        firer.join(timeout=5)
-        signal.signal(signal.SIGINT, original_handler)
+        try:
+            with decision:
+                stop.set()
+            if firer.is_alive():
+                firer.join()  # bounded, see _fire
+        finally:
+            signal.signal(signal.SIGINT, original_handler)
 
 
 @contextlib.contextmanager

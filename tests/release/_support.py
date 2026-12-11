@@ -62,8 +62,9 @@ def run(
 ) -> subprocess.CompletedProcess[str]:
     """Run a command to completion and return its result without raising on failure.
 
-    Output is decoded as text, but leniently: a byte that is not UTF-8 becomes U+FFFD rather than
-    raising, so a failing command shows its own message instead of a decoding error.
+    Output is decoded as UTF-8 text on every platform, whatever the locale, and leniently: a
+    byte that is not UTF-8 becomes U+FFFD rather than raising, so a failing command shows its own
+    message instead of a decoding error.
     """
     return subprocess.run(  # noqa: S603 -- the tests build every command from fixed parts
         [str(part) for part in command],
@@ -72,6 +73,7 @@ def run(
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         errors="replace",
         timeout=300,
     )
