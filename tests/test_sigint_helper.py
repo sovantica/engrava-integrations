@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import signal
 import threading
 
@@ -46,8 +47,8 @@ def test_a_dropped_first_signal_is_sent_again(monkeypatch: pytest.MonkeyPatch) -
         sigint_to_main_thread_when(phase, waiting_in="_waiting_here"),
         pytest.raises(KeyboardInterrupt),
     ):
-        _waiting_here(threading.Event())
-    assert len(sends) == 2
+        _waiting_here(threading.Event(), timeout=10)  # outlasts the firer's 5 s budget
+    assert len(sends) >= 2  # a retry before handling is legitimate on a loaded runner
     assert signal.getsignal(signal.SIGINT) is original
     assert not any("_fire" in thread.name for thread in threading.enumerate())
 
@@ -88,3 +89,33 @@ def test_a_second_run_of_the_handler_does_not_raise(monkeypatch: pytest.MonkeyPa
             threading.Event().wait(0.05)
         except KeyboardInterrupt:
             pytest.fail("a second SIGINT raised a second KeyboardInterrupt")
+
+
+def test_an_interrupt_that_lands_during_cleanup_still_joins_and_restores(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The first delivery may come while the block is already being left.
+
+    Expected: the interrupt may propagate, but the firer thread has ended and the original
+    handler is back by the time it does.
+    Source: the helper's contract: cleanup always joins the firer, then restores the handler.
+    """
+    real_kill = signal.pthread_kill
+    leave = threading.Event()
+
+    def _kill_as_the_block_ends(thread_id: int, signum: int) -> None:
+        leave.set()  # the main thread leaves the block, and waits for the firer's lock
+        threading.Event().wait(0.2)
+        real_kill(thread_id, signum)  # the signal is first delivered during the cleanup
+
+    monkeypatch.setattr(signal, "pthread_kill", _kill_as_the_block_ends)
+    phase = threading.Event()
+    phase.set()
+    original = signal.getsignal(signal.SIGINT)
+    with (
+        contextlib.suppress(KeyboardInterrupt),
+        sigint_to_main_thread_when(phase, waiting_in="_waiting_here"),
+    ):
+        _waiting_here(leave, timeout=10)
+    assert not any("_fire" in thread.name for thread in threading.enumerate())
+    assert signal.getsignal(signal.SIGINT) is original

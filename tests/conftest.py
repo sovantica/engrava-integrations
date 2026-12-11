@@ -175,6 +175,37 @@ any caller that reaches it without this marker.
 """
 
 
+def _send_until_handled(
+    phase: threading.Event,
+    waiting_in: str,
+    main_ident: int,
+    decision: threading.RLock,
+    state: dict[str, bool],
+) -> None:
+    """Send SIGINT to the main thread while it waits in ``waiting_in``, until it is handled.
+
+    The polling budget is about 5 s, from the start of the thread. It bounds the polling, not
+    lock acquisition or scheduling; the caller joins this thread so that no sender is alive when
+    the original handler is restored, and makes no claim about how long that takes.
+    """
+    deadline = time.monotonic() + 5
+    if not phase.wait(timeout=5):
+        return
+    while time.monotonic() < deadline:
+        with decision:
+            if state["delivered"] or state["stop"]:
+                return
+        if not main_thread_is_blocked_in_a_wait(
+            waiting_in, timeout=max(0.0, deadline - time.monotonic())
+        ):
+            return
+        with decision:
+            if state["delivered"] or state["stop"]:
+                return
+            signal.pthread_kill(main_ident, signal.SIGINT)
+        time.sleep(0.2)
+
+
 @contextlib.contextmanager
 def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Iterator[None]:
     """Deliver a real SIGINT to the main thread once ``phase`` is set and it is parked in a wait.
@@ -203,49 +234,40 @@ def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Itera
         pytest.skip("signal.pthread_kill is not available on this platform (Windows)")
     main_ident = threading.main_thread().ident
     assert main_ident is not None
-    delivered = threading.Event()
-    stop = threading.Event()
-    # Guards the firer's decision to send and the handler's decision to raise. Reentrant, since
-    # Python may run the handler again inside a running handler.
+    # Plain flags, read and written under ``decision``. The handler must never touch an Event or
+    # any other non-reentrant lock: Python may run it again while it runs, on the same thread.
+    state = {"delivered": False, "stop": False}
+    # Guards the firer's decision to send and the handler's decision to raise. Reentrant for the
+    # same reason; the firer holds it only around the check and the send.
     decision = threading.RLock()
 
     def _handler(signum: int, frame: FrameType | None) -> None:
         with decision:
-            first = not delivered.is_set() and not stop.is_set()
-            delivered.set()
+            first = not state["delivered"] and not state["stop"]
+            state["delivered"] = True
         if first:
             raise KeyboardInterrupt
 
-    def _fire() -> None:
-        # Bounded: the phase wait is at most 5 s, the loop ends at the deadline, and every pause
-        # is at most 0.2 s, so the thread ends within about 5.5 s of its start whatever happens.
-        deadline = time.monotonic() + 5
-        if not phase.wait(timeout=5):
-            return
-        while not delivered.is_set() and not stop.is_set() and time.monotonic() < deadline:
-            if not main_thread_is_blocked_in_a_wait(
-                waiting_in, timeout=max(0.0, deadline - time.monotonic())
-            ):
-                return
-            with decision:
-                if delivered.is_set() or stop.is_set():
-                    return
-                signal.pthread_kill(main_ident, signal.SIGINT)
-            delivered.wait(timeout=0.2)
-
+    firer = threading.Thread(
+        target=_send_until_handled,
+        args=(phase, waiting_in, main_ident, decision, state),
+        daemon=True,
+    )
     original_handler = signal.signal(signal.SIGINT, _handler)
-    firer = threading.Thread(target=_fire, daemon=True)
     try:
         firer.start()
         yield
     finally:
+        # Every path runs all three steps, in order: stop the firer, join it, restore the handler.
         try:
             with decision:
-                stop.set()
-            if firer.is_alive():
-                firer.join()  # bounded, see _fire
+                state["stop"] = True
         finally:
-            signal.signal(signal.SIGINT, original_handler)
+            try:
+                if firer.ident is not None:  # it was started
+                    firer.join()
+            finally:
+                signal.signal(signal.SIGINT, original_handler)
 
 
 @contextlib.contextmanager
