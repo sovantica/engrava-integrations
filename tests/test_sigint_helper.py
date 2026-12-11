@@ -1,0 +1,67 @@
+"""The real-signal helper of ``tests.conftest`` delivers its signal until it is handled."""
+
+from __future__ import annotations
+
+import signal
+import threading
+
+import pytest
+
+from tests.conftest import requires_a_real_signal_to_one_thread, sigint_to_main_thread_when
+
+pytestmark = [pytest.mark.real_signal, requires_a_real_signal_to_one_thread]
+
+
+def _waiting_here(release: threading.Event) -> bool:
+    """Park the main thread in an event wait, long enough to notice a signal that never comes."""
+    return release.wait(timeout=3)
+
+
+def _sends_recorded(monkeypatch: pytest.MonkeyPatch, *, dropped: int) -> list[int]:
+    """Record SIGINT sends through ``signal.pthread_kill``, dropping the first ``dropped``."""
+    real_kill = signal.pthread_kill
+    sends: list[int] = []
+
+    def _pthread_kill(thread_id: int, signum: int) -> None:
+        sends.append(signum)
+        if len(sends) > dropped:
+            real_kill(thread_id, signum)
+
+    monkeypatch.setattr(signal, "pthread_kill", _pthread_kill)
+    return sends
+
+
+def test_a_dropped_first_signal_is_sent_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A signal that is lost while the wait is not yet parked must not leave the wait asleep.
+
+    Expected: with the first send dropped, the main thread's wait still ends in a
+    KeyboardInterrupt, after a second send.
+    Source: the helper's contract: it delivers until the signal has been handled.
+    """
+    sends = _sends_recorded(monkeypatch, dropped=1)
+    phase = threading.Event()
+    phase.set()
+    original = signal.getsignal(signal.SIGINT)
+    with (
+        sigint_to_main_thread_when(phase, waiting_in="_waiting_here"),
+        pytest.raises(KeyboardInterrupt),
+    ):
+        _waiting_here(threading.Event())
+    assert len(sends) == 2
+    assert signal.getsignal(signal.SIGINT) is original
+
+
+def test_nothing_is_sent_once_the_signal_has_been_handled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first signal that lands is the last one sent.
+
+    Expected: with no send dropped, exactly one signal is sent and the wait is interrupted.
+    Source: the helper's contract: it never sends once the signal has been delivered.
+    """
+    sends = _sends_recorded(monkeypatch, dropped=0)
+    phase = threading.Event()
+    phase.set()
+    with sigint_to_main_thread_when(phase, waiting_in="_waiting_here"):
+        with pytest.raises(KeyboardInterrupt):
+            _waiting_here(threading.Event())
+        threading.Event().wait(0.5)
+    assert len(sends) == 1

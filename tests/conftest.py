@@ -177,13 +177,22 @@ any caller that reaches it without this marker.
 
 @contextlib.contextmanager
 def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Iterator[None]:
-    """Send one real SIGINT to the main thread once ``phase`` is set and it waits in ``waiting_in``.
+    """Deliver a real SIGINT to the main thread once ``phase`` is set and it is parked in a wait.
 
     A real, OS-delivered signal -- not ``_thread.interrupt_main()``, which
     only sets a flag and so cannot interrupt a blocked lock acquisition. The
     test using this must run on the main thread (a plain ``def``), since a
-    signal is only ever handled there. The SIGINT handler is restored on
-    exit.
+    signal is only ever handled there. ``waiting_in`` names the function on its
+    stack that the wait is made inside.
+
+    The wait is observed from the main thread's Python frames, so the C-level
+    lock acquire may not be parked yet when the signal is sent; a signal sent
+    in that gap is only flagged, and the thread then sleeps through it. So the
+    signal is re-sent every 0.2 s while the main thread is still blocked in
+    ``waiting_in``, until it has been handled or about 5 s have passed. Pending
+    signals coalesce, so the handler runs once, and nothing is sent after it
+    has. The handler raises ``KeyboardInterrupt``, as Python's own does; the
+    original SIGINT handler is restored on exit.
 
     Skipped by name on a platform with no ``signal.pthread_kill`` (Windows):
     there is no equivalent way to deliver a real signal to a specific
@@ -191,13 +200,27 @@ def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Itera
     """
     if not hasattr(signal, "pthread_kill"):
         pytest.skip("signal.pthread_kill is not available on this platform (Windows)")
-    original_handler = signal.getsignal(signal.SIGINT)
     main_ident = threading.main_thread().ident
     assert main_ident is not None
+    delivered = threading.Event()
+
+    def _handler(signum: int, frame: FrameType | None) -> None:
+        delivered.set()
+        raise KeyboardInterrupt
+
+    original_handler = signal.signal(signal.SIGINT, _handler)
 
     def _fire() -> None:
-        if phase.wait(timeout=5) and main_thread_is_blocked_in_a_wait(waiting_in):
+        deadline = time.monotonic() + 5
+        if not phase.wait(timeout=5):
+            return
+        while not delivered.is_set() and time.monotonic() < deadline:
+            if not main_thread_is_blocked_in_a_wait(
+                waiting_in, timeout=max(0.0, deadline - time.monotonic())
+            ):
+                return
             signal.pthread_kill(main_ident, signal.SIGINT)
+            delivered.wait(timeout=0.2)
 
     firer = threading.Thread(target=_fire, daemon=True)
     firer.start()
