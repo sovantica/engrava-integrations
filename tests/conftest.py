@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 import signal
 import sys
 import threading
@@ -175,56 +176,91 @@ any caller that reaches it without this marker.
 """
 
 
+#: How long the sender waits for the phase to be reached, in seconds. A test may shorten it.
+PHASE_BUDGET_SECONDS = 5.0
+#: How long, once the phase is reached, the sender detects the wait and resends, in seconds.
+SEND_BUDGET_SECONDS = 10.0
+
+
+@dataclasses.dataclass
+class SigintRecord:
+    """What :func:`sigint_to_main_thread_when` did, for a test of the helper itself."""
+
+    sender: threading.Thread | None = None
+    """The thread that sends the signals."""
+    handled: int = 0
+    """How many times the handler ran, whether or not it raised."""
+    delivered: bool = False
+    """Whether the handler raised ``KeyboardInterrupt``, which it does once."""
+    stopped: bool = False
+    """Whether the block has ended, after which nothing is sent and nothing is raised."""
+
+
+def _stack_has(frame: FrameType | None, name: str) -> bool:
+    return any(f.f_code.co_name == name for f in _stack(frame))
+
+
 def _send_until_handled(
     phase: threading.Event,
     waiting_in: str,
     main_ident: int,
     decision: threading.RLock,
-    state: dict[str, bool],
+    record: SigintRecord,
 ) -> None:
     """Send SIGINT to the main thread while it waits in ``waiting_in``, until it is handled.
 
-    The polling budget is about 5 s, from the start of the thread. It bounds the polling, not
-    lock acquisition or scheduling; the caller joins this thread so that no sender is alive when
-    the original handler is restored, and makes no claim about how long that takes.
+    Two separate budgets bound the polling, not lock acquisition or scheduling: the phase wait
+    gets ``PHASE_BUDGET_SECONDS``, and once the phase is reached a fresh
+    ``SEND_BUDGET_SECONDS`` covers detecting the wait and resending, in slices of 50 ms, so a
+    stop is noticed at once. The thread never waits on the main thread, only on ``decision``,
+    which the main thread holds for a few statements at a time. The caller joins this
+    thread so that no sender is alive when the original handler is restored, and makes no claim
+    about how long that takes.
     """
-    deadline = time.monotonic() + 5
-    if not phase.wait(timeout=5):
-        return
+    phase_deadline = time.monotonic() + PHASE_BUDGET_SECONDS
+    while not phase.wait(timeout=0.01):
+        with decision:
+            if record.stopped:
+                return
+        if time.monotonic() >= phase_deadline:
+            return
+    deadline = time.monotonic() + SEND_BUDGET_SECONDS
     while time.monotonic() < deadline:
         with decision:
-            if state["delivered"] or state["stop"]:
+            if record.delivered or record.stopped:
                 return
-        if not main_thread_is_blocked_in_a_wait(
-            waiting_in, timeout=max(0.0, deadline - time.monotonic())
-        ):
-            return
+        # A short look, so that the loop returns to the stop check at least every 50 ms.
+        if not main_thread_is_blocked_in_a_wait(waiting_in, timeout=0.05):
+            continue
         with decision:
-            if state["delivered"] or state["stop"]:
+            if record.delivered or record.stopped:
                 return
             signal.pthread_kill(main_ident, signal.SIGINT)
         time.sleep(0.2)
 
 
 @contextlib.contextmanager
-def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Iterator[None]:
+def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Iterator[SigintRecord]:
     """Deliver a real SIGINT to the main thread once ``phase`` is set and it is parked in a wait.
 
     A real, OS-delivered signal -- not ``_thread.interrupt_main()``, which
     only sets a flag and so cannot interrupt a blocked lock acquisition. The
     test using this must run on the main thread (a plain ``def``), since a
-    signal is only ever handled there. ``waiting_in`` names the function on its
-    stack that the wait is made inside.
+    signal is only ever handled there. ``waiting_in`` names a function that is
+    on the main thread's stack while it waits.
 
     The wait is observed from the main thread's Python frames, so the C-level
     lock acquire may not be parked yet when the signal is sent; a signal sent
     in that gap is only flagged, and the thread then sleeps through it. So the
     signal is re-sent every 0.2 s while the main thread is still blocked in
-    ``waiting_in``, until it has been handled or about 5 s have passed. Pending
-    signals coalesce, so the handler runs once: it raises ``KeyboardInterrupt`` on its first
-    call only, and nothing is sent once it has run or the block has ended.
-    The original SIGINT handler is restored on exit, after the firer thread
-    has ended.
+    ``waiting_in``, until it has been handled or the send budget has run out.
+
+    The handler raises ``KeyboardInterrupt`` once, and only if the interrupted
+    stack holds a function named ``waiting_in``; a signal that lands anywhere
+    else, such as during the cleanup, is ignored. Nothing is sent once it has
+    raised or the block has ended. The original SIGINT handler is restored on
+    exit, after the sender thread has ended. The yielded record exposes the
+    sender thread and the handler's counters to a test of the helper itself.
 
     Skipped by name on a platform with no ``signal.pthread_kill`` (Windows):
     there is no equivalent way to deliver a real signal to a specific
@@ -234,38 +270,39 @@ def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Itera
         pytest.skip("signal.pthread_kill is not available on this platform (Windows)")
     main_ident = threading.main_thread().ident
     assert main_ident is not None
-    # Plain flags, read and written under ``decision``. The handler must never touch an Event or
+    # Plain state, read and written under ``decision``. The handler must never touch an Event or
     # any other non-reentrant lock: Python may run it again while it runs, on the same thread.
-    state = {"delivered": False, "stop": False}
-    # Guards the firer's decision to send and the handler's decision to raise. Reentrant for the
-    # same reason; the firer holds it only around the check and the send.
     decision = threading.RLock()
+    record = SigintRecord()
 
     def _handler(signum: int, frame: FrameType | None) -> None:
         with decision:
-            first = not state["delivered"] and not state["stop"]
-            state["delivered"] = True
-        if first:
+            record.handled += 1
+            raises = not record.delivered and not record.stopped and _stack_has(frame, waiting_in)
+            if raises:
+                record.delivered = True
+        if raises:
             raise KeyboardInterrupt
 
-    firer = threading.Thread(
+    sender = threading.Thread(
         target=_send_until_handled,
-        args=(phase, waiting_in, main_ident, decision, state),
+        args=(phase, waiting_in, main_ident, decision, record),
         daemon=True,
     )
+    record.sender = sender
     original_handler = signal.signal(signal.SIGINT, _handler)
     try:
-        firer.start()
-        yield
+        sender.start()
+        yield record
     finally:
-        # Every path runs all three steps, in order: stop the firer, join it, restore the handler.
+        # Every path runs all three steps, in order: stop the sender, join it, restore the handler.
         try:
             with decision:
-                state["stop"] = True
+                record.stopped = True
         finally:
             try:
-                if firer.ident is not None:  # it was started
-                    firer.join()
+                if sender.ident is not None:  # it was started
+                    sender.join()
             finally:
                 signal.signal(signal.SIGINT, original_handler)
 
