@@ -178,8 +178,12 @@ any caller that reaches it without this marker.
 
 #: How long the sender waits for the phase to be reached, in seconds. A test may shorten it.
 PHASE_BUDGET_SECONDS = 5.0
-#: How long, once the phase is reached, the sender detects the wait and resends, in seconds.
-SEND_BUDGET_SECONDS = 10.0
+#: How long, once the phase is reached, the sender looks for the main thread's wait, in seconds.
+WAIT_BUDGET_SECONDS = 10.0
+#: How long, from the first time the wait is seen, the sender keeps resending, in seconds.
+RETRY_BUDGET_SECONDS = 5.0
+#: The clock the sender's budgets are measured on; a test of the helper replaces it.
+_monotonic = time.monotonic
 
 
 @dataclasses.dataclass
@@ -194,10 +198,18 @@ class SigintRecord:
     """Whether the handler raised ``KeyboardInterrupt``, which it does once."""
     stopped: bool = False
     """Whether the block has ended, after which nothing is sent and nothing is raised."""
+    gave_up: bool = False
+    """Whether the sender ran out of budget before delivering, which fails the block's exit."""
 
 
 def _stack_has(frame: FrameType | None, name: str) -> bool:
     return any(f.f_code.co_name == name for f in _stack(frame))
+
+
+def _give_up(decision: threading.RLock, record: SigintRecord) -> None:
+    with decision:
+        if not record.delivered and not record.stopped:
+            record.gave_up = True
 
 
 def _send_until_handled(
@@ -209,34 +221,42 @@ def _send_until_handled(
 ) -> None:
     """Send SIGINT to the main thread while it waits in ``waiting_in``, until it is handled.
 
-    Two separate budgets bound the polling, not lock acquisition or scheduling: the phase wait
-    gets ``PHASE_BUDGET_SECONDS``, and once the phase is reached a fresh
-    ``SEND_BUDGET_SECONDS`` covers detecting the wait and resending, in slices of 50 ms, so a
-    stop is noticed at once. The thread never waits on the main thread, only on ``decision``,
-    which the main thread holds for a few statements at a time. The caller joins this
-    thread so that no sender is alive when the original handler is restored, and makes no claim
-    about how long that takes.
+    Three budgets in turn bound the polling, not lock acquisition or scheduling: the phase wait
+    gets ``PHASE_BUDGET_SECONDS``; once the phase is reached, a fresh ``WAIT_BUDGET_SECONDS``
+    covers looking for the wait; and the first time the wait is seen, a fresh
+    ``RETRY_BUDGET_SECONDS`` covers the resends, so a first send lost at the very end of the
+    look still has many retries behind it. Looks last at most 50 ms, so a stop is noticed at
+    once. Running out of any budget before the signal is delivered is recorded as a give-up.
+    The thread never waits on the main thread, only on ``decision``, which the main thread
+    holds for a few statements at a time. The caller joins this thread so that no sender is
+    alive when the original handler is restored, and makes no claim about how long that takes.
     """
-    phase_deadline = time.monotonic() + PHASE_BUDGET_SECONDS
+    phase_deadline = _monotonic() + PHASE_BUDGET_SECONDS
     while not phase.wait(timeout=0.01):
         with decision:
             if record.stopped:
                 return
-        if time.monotonic() >= phase_deadline:
+        if _monotonic() >= phase_deadline:
+            _give_up(decision, record)
             return
-    deadline = time.monotonic() + SEND_BUDGET_SECONDS
-    while time.monotonic() < deadline:
+    deadline = _monotonic() + WAIT_BUDGET_SECONDS
+    retrying = False
+    while _monotonic() < deadline:
         with decision:
             if record.delivered or record.stopped:
                 return
         # A short look, so that the loop returns to the stop check at least every 50 ms.
         if not main_thread_is_blocked_in_a_wait(waiting_in, timeout=0.05):
             continue
+        if not retrying:
+            retrying = True
+            deadline = _monotonic() + RETRY_BUDGET_SECONDS
         with decision:
             if record.delivered or record.stopped:
                 return
             signal.pthread_kill(main_ident, signal.SIGINT)
         time.sleep(0.2)
+    _give_up(decision, record)
 
 
 @contextlib.contextmanager
@@ -253,7 +273,10 @@ def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Itera
     lock acquire may not be parked yet when the signal is sent; a signal sent
     in that gap is only flagged, and the thread then sleeps through it. So the
     signal is re-sent every 0.2 s while the main thread is still blocked in
-    ``waiting_in``, until it has been handled or the send budget has run out.
+    ``waiting_in``, until it has been handled or the retry budget has run out.
+    A sender that runs out of budget without delivering fails the block's exit
+    with an ``AssertionError``, once the block has ended; a caller whose wait
+    only the interrupt can end must bound that wait, or it is never reached.
 
     The handler raises ``KeyboardInterrupt`` once, and only if the interrupted
     stack holds a function named ``waiting_in``; a signal that lands anywhere
@@ -305,6 +328,14 @@ def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Itera
                     sender.join()
             finally:
                 signal.signal(signal.SIGINT, original_handler)
+        # The sender has ended, so the record is final. Raised on every exit path: when the
+        # body failed because the interrupt never came, that failure is this one's context.
+        if record.gave_up:
+            msg = (
+                f"SIGINT was never delivered: the sender ran out of budget before the main "
+                f"thread's wait in {waiting_in!r} was interrupted"
+            )
+            raise AssertionError(msg)
 
 
 @contextlib.contextmanager

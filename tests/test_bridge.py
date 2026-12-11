@@ -36,6 +36,8 @@ from engrava_integrations._bridge import (
     _Submission,
 )
 from tests.conftest import (
+    RETRY_BUDGET_SECONDS,
+    WAIT_BUDGET_SECONDS,
     main_thread_is_blocked_in_a_wait,
     recorded_thread_exceptions,
     refuse_submissions,
@@ -2793,7 +2795,12 @@ class TestInterruptedSyncCaller:
 
         async def _held_call() -> str:
             call_started.set()
-            await asyncio.to_thread(release_call.wait)
+            # Only the interrupt ends the wait below. Should it never come, the call ends anyway
+            # once the signal sender has certainly given up, so the test fails with the
+            # sender's report instead of waiting for the suite's timeout.
+            await asyncio.to_thread(
+                release_call.wait, 2 * (WAIT_BUDGET_SECONDS + RETRY_BUDGET_SECONDS)
+            )
             finished.append("finished")
             return "a result nobody receives"
 
