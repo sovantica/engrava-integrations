@@ -60,7 +60,11 @@ def run(
     cwd: Path | None = None,
     env: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """Run a command to completion and return its result without raising on failure."""
+    """Run a command to completion and return its result without raising on failure.
+
+    Output is decoded as text, but leniently: a byte that is not UTF-8 becomes U+FFFD rather than
+    raising, so a failing command shows its own message instead of a decoding error.
+    """
     return subprocess.run(  # noqa: S603 -- the tests build every command from fixed parts
         [str(part) for part in command],
         cwd=cwd,
@@ -68,6 +72,7 @@ def run(
         check=False,
         capture_output=True,
         text=True,
+        errors="replace",
         timeout=300,
     )
 

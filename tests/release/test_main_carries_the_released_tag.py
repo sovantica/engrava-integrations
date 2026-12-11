@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import os
+import subprocess
 import sys
 from typing import TYPE_CHECKING
 
@@ -281,6 +282,23 @@ def test_a_tag_name_with_a_line_separator_is_not_split(tmp_path: Path) -> None:
     assert "FAIL: 'v0.1.0' is not reachable" in out
 
 
+def _tag_with_a_name_the_file_system_may_refuse(repo: Path, name: bytes, sha: str) -> None:
+    """Create a tag by writing it into ``packed-refs``, so no file carries its name.
+
+    A loose tag is a file named after the tag, and a file system may refuse such a name (APFS
+    rejects a byte that is not valid UTF-8). A packed ref is only a line inside one file.
+    """
+    packed = repo / ".git" / "packed-refs"
+    assert not packed.exists(), "this helper only creates the file; it does not merge into one"
+    packed.write_bytes(
+        b"# pack-refs with: peeled fully-peeled sorted \n"
+        + sha.encode()
+        + b" refs/tags/"
+        + name
+        + b"\n"
+    )
+
+
 def test_a_tag_name_that_is_not_utf8_does_not_crash_the_check(tmp_path: Path) -> None:
     """Git accepts raw bytes in a tag name; the script must not die decoding one.
 
@@ -289,7 +307,18 @@ def test_a_tag_name_that_is_not_utf8_does_not_crash_the_check(tmp_path: Path) ->
     Source: the script's contract: a name that does not match the version shape is excluded.
     """
     repo = _anchored(tmp_path)
-    git(repo, "tag", "v0.0.1\udcff")
+    name = b"v0.0.1\xff"
+    _tag_with_a_name_the_file_system_may_refuse(repo, name, git(repo, "rev-parse", "HEAD"))
+    # No file carries the name, so the test does not depend on what the file system allows.
+    assert not (repo / ".git" / "refs" / "tags" / os.fsdecode(name)).exists()
+    assert sorted(path.name for path in (repo / ".git" / "refs" / "tags").iterdir()) == ["v0.0.0"]
+    # Git itself lists the tag, so the script is shown a name it has to ignore.
+    listed = subprocess.run(  # noqa: S603 -- fixed arguments in a disposable repository
+        ["git", "-C", str(repo), "for-each-ref", "--format=%(refname)", "refs/tags"],  # noqa: S607
+        check=True,
+        capture_output=True,
+    ).stdout
+    assert b"refs/tags/" + name in listed.split(b"\n")
     status, out, err = _check(repo)
     assert status == 0, out + err
     assert "Traceback" not in err
