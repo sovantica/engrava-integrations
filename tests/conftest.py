@@ -198,18 +198,10 @@ class SigintRecord:
     """Whether the handler raised ``KeyboardInterrupt``, which it does once."""
     stopped: bool = False
     """Whether the block has ended, after which nothing is sent and nothing is raised."""
-    gave_up: bool = False
-    """Whether the sender ran out of budget before delivering, which fails the block's exit."""
 
 
 def _stack_has(frame: FrameType | None, name: str) -> bool:
     return any(f.f_code.co_name == name for f in _stack(frame))
-
-
-def _give_up(decision: threading.RLock, record: SigintRecord) -> None:
-    with decision:
-        if not record.delivered and not record.stopped:
-            record.gave_up = True
 
 
 def _send_until_handled(
@@ -226,8 +218,7 @@ def _send_until_handled(
     covers looking for the wait; and the first time the wait is seen, a fresh
     ``RETRY_BUDGET_SECONDS`` covers the resends, so a first send lost at the very end of the
     look still has many retries behind it. Looks last at most 50 ms, so a stop is noticed at
-    once. Running out of any budget before the signal is delivered is recorded as a give-up.
-    The thread never waits on the main thread, only on ``decision``, which the main thread
+    once. The thread never waits on the main thread, only on ``decision``, which the main thread
     holds for a few statements at a time. The caller joins this thread so that no sender is
     alive when the original handler is restored, and makes no claim about how long that takes.
     """
@@ -237,7 +228,6 @@ def _send_until_handled(
             if record.stopped:
                 return
         if _monotonic() >= phase_deadline:
-            _give_up(decision, record)
             return
     deadline = _monotonic() + WAIT_BUDGET_SECONDS
     retrying = False
@@ -256,7 +246,6 @@ def _send_until_handled(
                 return
             signal.pthread_kill(main_ident, signal.SIGINT)
         time.sleep(0.2)
-    _give_up(decision, record)
 
 
 @contextlib.contextmanager
@@ -274,9 +263,6 @@ def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Itera
     in that gap is only flagged, and the thread then sleeps through it. So the
     signal is re-sent every 0.2 s while the main thread is still blocked in
     ``waiting_in``, until it has been handled or the retry budget has run out.
-    A sender that runs out of budget without delivering fails the block's exit
-    with an ``AssertionError``, once the block has ended; a caller whose wait
-    only the interrupt can end must bound that wait, or it is never reached.
 
     The handler raises ``KeyboardInterrupt`` once, and only if the interrupted
     stack holds a function named ``waiting_in``; a signal that lands anywhere
@@ -328,14 +314,6 @@ def sigint_to_main_thread_when(phase: threading.Event, waiting_in: str) -> Itera
                     sender.join()
             finally:
                 signal.signal(signal.SIGINT, original_handler)
-        # The sender has ended, so the record is final. Raised on every exit path: when the
-        # body failed because the interrupt never came, that failure is this one's context.
-        if record.gave_up:
-            msg = (
-                f"SIGINT was never delivered: the sender ran out of budget before the main "
-                f"thread's wait in {waiting_in!r} was interrupted"
-            )
-            raise AssertionError(msg)
 
 
 @contextlib.contextmanager

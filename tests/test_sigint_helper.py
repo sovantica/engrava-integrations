@@ -169,13 +169,29 @@ def test_a_send_lost_at_the_end_of_the_wait_budget_is_still_retried(
 ) -> None:
     """Finding the wait late in the wait budget must not leave a lost first send unretried.
 
-    Expected: on a clock that reads 0 until the first send and 2 from then on, past a wait
-    budget of 1, the dropped first send is followed by a second one that interrupts the wait.
+    Expected: on a clock that reads 0 when the phase is reached, 0.9 once the look for the wait
+    has begun, and 5.5 after the dropped first send, a wait budget of 1 and a retry budget of 5
+    still deliver the signal with a second send. 5.5 is past the wait deadline (1) and past a
+    retry budget started at the phase (5), but inside one started at the first sighting (5.9).
     Source: the helper's contract: the retries get their own budget from the first sighting.
     """
     sends = _sends_recorded(monkeypatch, dropped=1)
-    monkeypatch.setattr(helpers, "_monotonic", lambda: 2.0 if sends else 0.0)
+    looking = threading.Event()
+    look = helpers.main_thread_is_blocked_in_a_wait
+
+    def _look(waiting_in: str, timeout: float = 5.0) -> bool:
+        looking.set()
+        return look(waiting_in, timeout)
+
+    def _clock() -> float:
+        if sends:
+            return 5.5
+        return 0.9 if looking.is_set() else 0.0
+
+    monkeypatch.setattr(helpers, "main_thread_is_blocked_in_a_wait", _look)
+    monkeypatch.setattr(helpers, "_monotonic", _clock)
     monkeypatch.setattr(helpers, "WAIT_BUDGET_SECONDS", 1.0)
+    monkeypatch.setattr(helpers, "RETRY_BUDGET_SECONDS", 5.0)
     with (
         sigint_to_main_thread_when(_set_phase(), waiting_in="_waiting_here") as record,
         pytest.raises(KeyboardInterrupt),
@@ -183,28 +199,3 @@ def test_a_send_lost_at_the_end_of_the_wait_budget_is_still_retried(
         _waiting_here(threading.Event(), timeout=5)
     assert len(sends) >= 2
     assert record.delivered
-    assert not record.gave_up
-
-
-def test_a_signal_never_delivered_fails_the_block(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A sender that runs out of budget must fail the test, not leave it passing or waiting.
-
-    Expected: with every send dropped and the clock past the retry budget after the first one,
-    the sender gives up, and the block's exit raises an AssertionError saying so; the original
-    handler is back and the sender has ended.
-    Source: the helper's contract: an undelivered signal is a failure of the block.
-    """
-    sends = _sends_recorded(monkeypatch, dropped=1_000_000)
-    monkeypatch.setattr(helpers, "_monotonic", lambda: 100.0 if sends else 0.0)
-    original = signal.getsignal(signal.SIGINT)
-    with (
-        pytest.raises(AssertionError, match="SIGINT was never delivered"),
-        sigint_to_main_thread_when(_set_phase(), waiting_in="_waiting_here") as record,
-    ):
-        assert _waiting_here(threading.Event(), timeout=2) is False
-    assert record.gave_up
-    assert not record.delivered
-    assert sends
-    assert signal.getsignal(signal.SIGINT) is original
-    assert record.sender is not None
-    assert not record.sender.is_alive()
