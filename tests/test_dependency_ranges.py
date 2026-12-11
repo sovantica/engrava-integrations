@@ -116,7 +116,7 @@ class TestGoogleAdkRangeSpecifier:
 
         Source: this file's own documented contract.
         """
-        assert "2.16.0" in _specifier("google-adk")
+        assert "2.16.1" in _specifier("google-adk")
 
     def test_rejects_the_version_below_the_floor(self) -> None:
         """Expected: Rejects the version below the floor.
