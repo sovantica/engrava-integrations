@@ -1,16 +1,15 @@
 # Security Policy
 
-Full vulnerability-disclosure policy lives on the website:
+The website describes the vulnerability-disclosure process. This file
+defines what is in scope for `engrava-integrations`.
 
 - **Policy:** <https://engrava.ai/security/>
 - **Machine-readable (RFC 9116):** <https://engrava.ai/.well-known/security.txt>
 
-This file is the GitHub-side pointer so that the "Report a vulnerability"
-surface in the Security tab resolves. The website is the source of truth
-for the disclosure process (contacts, timelines, embargo and credit) and
-is updated when that process changes; if the two ever diverge on the
-process, trust the website. The scope for this repository is the one set
-in this file.
+The website is the source of truth for the disclosure process (contacts,
+timelines, embargo and credit) and is updated when that process changes;
+if the two ever diverge on the process, trust the website. The scope for
+this repository is the one set in this file.
 
 ## Supported versions
 
@@ -18,8 +17,8 @@ Security fixes are made for the 0.1.x release line.
 
 ## In scope
 
-- The `engrava-integrations` Python package on PyPI and its source in
-  this repository.
+- The `engrava-integrations` source in this repository and the releases
+  published from it to PyPI.
 
 ## Out of scope
 
