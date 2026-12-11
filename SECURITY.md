@@ -7,8 +7,10 @@ Full vulnerability-disclosure policy lives on the website:
 
 This file is the GitHub-side pointer so that the "Report a vulnerability"
 surface in the Security tab resolves. The website is the source of truth
-and is updated when the policy changes; if the two ever diverge, trust
-the website.
+for the disclosure process (contacts, timelines, embargo and credit) and
+is updated when that process changes; if the two ever diverge on the
+process, trust the website. The scope for this repository is the one set
+in this file.
 
 ## Supported versions
 
