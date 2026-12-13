@@ -592,7 +592,7 @@ ADK `BaseMemoryService`, OpenAI Agents SDK `Session`, CrewAI, LlamaIndex).
 `engrava-mcp` owns the tool seam.
 
 "Integrations" is a wide word, so that split is checked rather than merely
-stated: [`docs/seam-boundary.md`](docs/seam-boundary.md) holds the canonical
+stated: [`docs/seam-boundary.md`](https://github.com/sovantica/engrava-integrations/blob/main/docs/seam-boundary.md) holds the canonical
 wording and `make gate` fails if this file stops carrying it.
 
 Two boundaries follow from it:
@@ -640,7 +640,7 @@ the ranges; this section reports them. `State` is `tested`, `unverified` or `bro
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first, in particular `make install`,
+Read [CONTRIBUTING.md](https://github.com/sovantica/engrava-integrations/blob/main/CONTRIBUTING.md) first, in particular `make install`,
 which installs the development dependencies and this repository's git hooks, and
 `make check`, which runs the full local gate.
 
