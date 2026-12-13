@@ -1,0 +1,72 @@
+{
+  "items": [
+    {
+      "key": "k1",
+      "namespace": [
+        "alpha"
+      ],
+      "thought_id": "d5c3d580-5705-5498-9bd6-5bcb0378ec7a",
+      "value": {
+        "text": "alpha root one"
+      }
+    },
+    {
+      "key": "k2",
+      "namespace": [
+        "alpha",
+        "child"
+      ],
+      "thought_id": "eac6b9ea-df6d-51cf-89bb-a1c4e6913226",
+      "value": {
+        "text": "alpha child two"
+      }
+    },
+    {
+      "key": "k3",
+      "namespace": [
+        "alpha",
+        "child"
+      ],
+      "thought_id": "08158657-11b8-54b1-a4cd-1b26ce8c6c41",
+      "value": {
+        "text": "alpha child three"
+      }
+    },
+    {
+      "key": "k4",
+      "namespace": [
+        "beta"
+      ],
+      "thought_id": "97faba34-840b-5194-a21c-7f3945636b9e",
+      "value": {
+        "text": "beta only four"
+      }
+    }
+  ],
+  "namespaces": [
+    [
+      "alpha"
+    ],
+    [
+      "alpha",
+      "child"
+    ],
+    [
+      "beta"
+    ]
+  ],
+  "search_prefixes": {
+    "alpha": [
+      "k1",
+      "k2",
+      "k3"
+    ],
+    "alpha|child": [
+      "k2",
+      "k3"
+    ],
+    "beta": [
+      "k4"
+    ]
+  }
+}

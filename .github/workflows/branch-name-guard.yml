@@ -1,0 +1,29 @@
+# Branch Name Guard: validates a pull request's source branch against its target, per
+# BRANCHING.md. A pull request into main comes from dev only, and dev opens a pull request
+# only into main. Every other branch is <type>/<kebab-description>, <= 50 chars, lowercase
+# ASCII only; release and hotfix branches carry a semantic version instead. The rules live
+# in scripts/check_branch_name.sh.
+
+name: Branch Name Guard
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+jobs:
+  check:
+    name: Validate branch name
+    # Skip automated dependency PRs: Dependabot uses its own fixed branch
+    # namespace (dependabot/<ecosystem>/<path>-<version>) that cannot be
+    # renamed. This guard enforces the naming convention for human-authored
+    # branches; bot branches are out of its scope.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate shape
+        env:
+          BRANCH: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+        run: bash scripts/check_branch_name.sh "$BRANCH" "$BASE"

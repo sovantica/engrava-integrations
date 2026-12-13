@@ -1,0 +1,16 @@
+{
+  "adapter_version": "0.1.0",
+  "amendments": [
+    {
+      "change": "memory-expected.json's event rows were reformatted: timestamp changed from a fixed ISO string (frozen under the generating run's own timezone) to the raw numeric epoch value the writer actually stamped, so the reading test can reformat it with datetime.fromtimestamp under its own current timezone instead of comparing against one literal string. make_memory_fixture.py was updated to match (see _raw_event_timestamps_by_thought_id), which changes generator_sha256 above for any release generated after this note -- this release's own memory.db was NOT regenerated, so created_at, database_sha256 and generator_sha256 above remain the true, original record of how memory.db was actually produced; they are deliberately not updated to reflect the now-current generator.",
+      "date": "2026-10-10"
+    }
+  ],
+  "created_at": "2026-10-09T22:04:07.085792+00:00",
+  "database_sha256": "86581463bc8b45234ef4d300000222b7bc29e00ed7a5227bdac854f0bee22ede",
+  "engrava_version": "0.7.0",
+  "generator_path": "tests/upgrade/make_memory_fixture.py",
+  "generator_sha256": "4c54710287e044e3c27e0f83c68d3591adf54668800898cf5b1c1919fa3731d0",
+  "google_adk_version": "2.11.0",
+  "python_version": "3.13.7"
+}

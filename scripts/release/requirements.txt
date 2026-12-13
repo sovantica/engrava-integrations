@@ -1,0 +1,5 @@
+# The release tool that runs inside the container (scripts/release/in_container.sh), pinned exactly:
+# `twine` runs the metadata gate (container_twine_check.sh). It comes from the package index, and does
+# not run on the release runner. The build environment's packages are in build-requirements.txt, by
+# hash, and the runner's own Python package is in host-requirements.txt.
+twine==7.0.0
