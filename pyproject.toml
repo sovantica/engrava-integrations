@@ -1,0 +1,254 @@
+[build-system]
+# Pinned exactly, with nothing else: the release is built by one recipe, and the wheel's
+# `Generator` names this setuptools version, so a rebuild can be compared with what was published.
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "engrava-integrations"
+version = "0.1.0"
+description = "Adapters that expose Engrava through an agent framework's own memory interface"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sovantica" }]
+keywords = [
+    "engrava",
+    "memory",
+    "agent-memory",
+    "agents",
+    "adapters",
+    "openai-agents",
+    "google-adk",
+    "langgraph",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+
+# The shared core's own dependency: a version range, never a pin, proven at
+# both ends (see tests/test_dependency_ranges.py and the README's compatibility
+# section) rather than assumed from the changelog.
+dependencies = [
+    "engrava>=0.7.2,<0.9",
+]
+
+# Per-framework extras land one at a time, each carrying only its own framework
+# package. No framework is ever a base dependency: an install that wants none of
+# them must pull none of them.
+[project.optional-dependencies]
+openai-agents = [
+    "openai-agents>=0.22.0,<0.24",
+]
+google-adk = [
+    "google-adk>=2.0.0,<3",
+]
+langgraph = [
+    "langgraph-checkpoint>=2.1.0,<5",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+    # A global per-test hang guard: a cancellation this suite's own holds
+    # never received, or a lost release, must fail the test, not hang the
+    # whole run (or a CI job) indefinitely. The "thread" method works on
+    # Windows too, unlike the default signal-based one.
+    "pytest-timeout>=2.3",
+    "ruff==0.17.4",
+    "mypy==2.4.1",
+    "coverage>=7.5",
+    "hypothesis>=6.100",
+    # Range-proof tests (tests/test_dependency_ranges.py) parse specifiers.
+    "packaging>=23.0",
+    # The read-barrier and slow-step-boundary tests drive a real, allowed
+    # Engrava embedding provider (openai-compatible) against a local test
+    # server.
+    "httpx>=0.27",
+    # The encrypted-session test wraps the adapter in the SDK's own
+    # EncryptedSession, which this extra brings in.
+    "openai-agents[encrypt]>=0.22.0,<0.24",
+    # Real graph runs (the LangGraph adapter's own tests) need
+    # the orchestration package itself, not only langgraph-checkpoint.
+    "langgraph>=1.0.0,<2",
+    "langgraph-prebuilt>=1.0.0,<2",
+    # The package test reads the CI workflow's test matrices.
+    "pyyaml>=6.0",
+    "types-pyyaml>=6.0",
+    # The release scripts' tests run `twine check` on archives they build.
+    "twine>=5.0",
+]
+# Mutation testing (mutmut) is never installed by `make install` or run in
+# CI -- see `make mutation`'s own docstring in the Makefile. A separate
+# group keeps it out of the base dev install entirely.
+mutation = [
+    "mutmut==3.8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/sovantica/engrava-integrations"
+Issues = "https://github.com/sovantica/engrava-integrations/issues"
+Changelog = "https://github.com/sovantica/engrava-integrations/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+engrava_integrations = ["py.typed"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ALL"]
+# The first four are the portfolio's standard set. D107, TC001 and PLR0913 match the
+# sibling packages. CPY001 is off because this project's copyright notice is the LICENSE
+# file, not a header repeated at the top of every module.
+ignore = [
+    "D203",
+    "D213",
+    "COM812",
+    "ISC001",
+    "D107",
+    "TC001",
+    "PLR0913",
+    "CPY001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "D", "SLF001", "PT011", "B017", "FBT", "PLC0415", "ARG001", "ARG002"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_return_any = true
+# Both hold a fixture directory literally named after a released version
+# (e.g. "0.1.0"), which is not a valid Python package/module name; mypy
+# aborts outright the moment it tries to assign one a dotted module name,
+# before checking anything else. Neither directory is itself type-checked
+# Python to begin with (JSON/SQL/db fixtures, loaded at runtime through
+# importlib for the one directory that is a real package).
+exclude = [
+    "^tests/replay/fixtures/",
+    "^tests/upgrade/fixtures/",
+]
+
+[tool.mutmut]
+# The modules carrying this package's own deep tests: the mapping stamp, the
+# shared bridge, and the adapter's own store/session. Run by `make mutation`,
+# never by `make check` or CI -- see that target's own docstring in the Makefile.
+also_copy = ["src/"]
+source_paths = [
+    "src/engrava_integrations/_mapping.py",
+    "src/engrava_integrations/_bridge.py",
+    "src/engrava_integrations/openai_agents/_store.py",
+    "src/engrava_integrations/openai_agents/_session.py",
+    "src/engrava_integrations/google_adk/_mapping.py",
+    "src/engrava_integrations/google_adk/_store.py",
+    "src/engrava_integrations/google_adk/_service.py",
+    "src/engrava_integrations/langgraph/_mapping.py",
+    "src/engrava_integrations/langgraph/_filters.py",
+    "src/engrava_integrations/langgraph/_batch.py",
+    "src/engrava_integrations/langgraph/_store.py",
+]
+# The default selection minus the scale tripwires: those measure wall
+# time against a fixed ceiling, which a mutant's own slowdown (or a forked
+# worker's contention with others) would make meaningless noise rather than
+# a kill signal.
+# Coverage enforcement is meaningless (and actively wrong) against mutmut's
+# own instrumented copy, where every mutant is a separate function variant
+# living in the same file -- most variants are dead code on any one run.
+pytest_add_cli_args = ["--no-cov"]
+pytest_add_cli_args_test_selection = [
+    # mutmut's instrumented copy renames every function (for example
+    # `xǁBridgeǁ_run__mutmut_orig`); a test marked `real_signal` waits for
+    # a background thread's own frame to show the *original* name, which
+    # it now never will, so it hangs instead of failing -- this is what
+    # stalled a full run at the stats phase (0 of 772 mutants checked in
+    # six hours). A second `-m` would replace addopts' own
+    # `-m "not external"` rather than add to it, so both exclusions are
+    # combined in this one expression.
+    "-m=not external and not real_signal",
+    "--ignore=tests/openai_agents/test_scale_tripwires.py",
+    # Both scan the *running* package's own source tree for literal string
+    # constants, as a source-hygiene check; mutmut's instrumented copy (one
+    # file per mutated module, every mutant a separate function variant in
+    # it) legitimately multiplies those occurrences, which is not a kill
+    # signal for either check -- it is incompatible with any mutation
+    # tool's instrumented-copy architecture, not a defect either finds.
+    "--deselect=tests/test_mapping.py::TestMappingIsWrittenNowhereRead::test_the_string_mapping_occurs_at_most_once_per_mapping_module_and_nowhere_else",
+    "--deselect=tests/test_mapping.py::TestMappingIsWrittenNowhereRead::test_no_string_constant_in_src_names_the_mapping_leafs_dotted_path",
+    # Same incompatibility, a third way: this one inspects the running
+    # class's own vars() -- every mutant variant is its own class attribute
+    # there too (e.g. `xǁEngravaSessionStoreǁopen__mutmut_10`), which broke
+    # the stats phase outright (not a hang this time, a genuine failure) for
+    # every module, not only the one owning this file.
+    "--deselect=tests/openai_agents/test_public_surface.py::test_public_surface_is_lifecycle_and_session_only",
+    # Same incompatibility, a fourth way: this allowlist lint scans the
+    # adapter's whole source tree for every reference to a synchronization
+    # primitive -- every mutant variant function is its own extra reference
+    # to the same lock/condition/event names, which the allowlist was never
+    # sized for; it failed outright (133 extra "violations") the moment this
+    # module's own source carried mutmut's instrumented copy.
+    "--deselect=tests/test_no_adapter_mutex.py::test_the_adapter_source_holds_to_the_allowlist",
+    # A wall-clock time-RATIO tripwire (1,000 vs. 100 items, ceiling 20x),
+    # the same shape as the already-ignored openai_agents scale tripwires
+    # above: a mutant's own slowdown (or sandbox contention) swamps the
+    # ratio it measures, which is noise against this ceiling, not a kill
+    # signal. The other two tests in this file assert statement counts and
+    # thread-count parity, not timing, so neither is deselected -- only
+    # this one measures a ratio.
+    "--deselect=tests/langgraph/test_scale_and_resources.py::test_no_query_search_time_ratio_tripwire_for_1000_vs_100_items",
+    # Same source-hygiene incompatibility as the two TestMappingIsWrittenNowhereRead
+    # deselects above, for the langgraph adapter's own differently-named stamp:
+    # mutmut's instrumented copy repeats "mapping_version" once per mutant
+    # function, so the exact-once check fails on the clean run, before any
+    # mutant is even considered.
+    "--deselect=tests/test_mapping.py::TestMappingVersionIsWrittenNowhereRead::test_the_string_mapping_version_occurs_exactly_once_in_its_own_writer_module",
+    "--deselect=tests/test_mapping.py::TestMappingVersionIsWrittenNowhereRead::test_no_string_constant_in_src_names_a_json_path_to_mapping_version",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+# `-m "not external"` is what actually deselects the external-marked resolver
+# tests from the default run (and from CI's plain `pytest`); registering the
+# marker alone does not exclude anything.
+addopts = "--cov=src --cov-fail-under=90 --strict-markers -m \"not external\""
+strict_markers = true
+testpaths = ["tests"]
+# A global hang guard: well above the slowest test in the default
+# selection (the scale tripwires' own timed ratios, a few seconds each),
+# so this only ever fires for a genuine hang, not a slow machine. The
+# "thread" method dumps every thread's traceback and exits the process;
+# it works on Windows, unlike the default signal-based method, which does
+# not exist there.
+timeout = 120
+timeout_method = "thread"
+# A leaked connection, socket, or event loop fails the suite instead of
+# merely warning -- a leaked connection's worker thread posting to a
+# closed loop later is exactly how an unrelated test's failure traced
+# back to one of these.
+filterwarnings = [
+    "error::ResourceWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+    "error::pytest.PytestUnhandledThreadExceptionWarning",
+]
+markers = [
+    "integration: touches real local resources (on-disk files, a subprocess of this project)",
+    "external: touches the network or a third-party service; excluded from the default selection",
+    "slow: takes more than 5 seconds of wall clock",
+    "real_signal: waits for a background thread's own frame to show a specific function name (sigint_to_main_thread_when / main_thread_is_blocked_in_a_wait), real OS signal or not",
+    "adapter_openai_agents: auto-applied to every test under tests/openai_agents/ (see tests/conftest.py)",
+    "adapter_google_adk: auto-applied to every test under tests/google_adk/ (see tests/conftest.py)",
+    "adapter_langgraph: auto-applied to every test under tests/langgraph/ (see tests/conftest.py)",
+]

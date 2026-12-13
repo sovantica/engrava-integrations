@@ -1,0 +1,57 @@
+{
+  "scopes": {
+    "app-a|user-a": [
+      {
+        "author": "carol",
+        "custom_metadata": {},
+        "id": "a1-entry1",
+        "role": "user",
+        "text_parts": [
+          "alphascope direct entry"
+        ],
+        "timestamp": "2026-01-01T00:00:00"
+      },
+      {
+        "author": "alice",
+        "custom_metadata": {
+          "event_id": "df2f7e268c549a2f135a7ac0652a1b62",
+          "session_id": "sess-2"
+        },
+        "id": "07035d4f-4183-5703-95e5-4ae6799f5fe3",
+        "role": "user",
+        "text_parts": [
+          "alphascope session two turn"
+        ],
+        "timestamp": 1700000000.0
+      },
+      {
+        "author": "alice",
+        "custom_metadata": {
+          "event_id": "a1-ev1",
+          "session_id": "sess-1"
+        },
+        "id": "36e1bad8-ae58-5b20-bfb0-b8af25746264",
+        "role": "user",
+        "text_parts": [
+          "alphascope session one turn"
+        ],
+        "timestamp": 1700000000.0
+      }
+    ],
+    "app-b|user-b": [
+      {
+        "author": "bob",
+        "custom_metadata": {
+          "event_id": "b1-ev1",
+          "session_id": "sess-1"
+        },
+        "id": "a52bd6e9-23d0-55a2-bc93-a2a10c1f69ce",
+        "role": "user",
+        "text_parts": [
+          "betascope only turn"
+        ],
+        "timestamp": 1700000000.0
+      }
+    ]
+  }
+}

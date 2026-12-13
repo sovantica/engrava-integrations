@@ -1,0 +1,412 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev, "release/**"]
+  pull_request:
+    branches: [main, dev, "release/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev,openai-agents,google-adk,langgraph]"
+      - name: Ruff check
+        run: ruff check src/ tests/
+      - name: Ruff format
+        run: ruff format --check src/ tests/
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev,openai-agents,google-adk,langgraph]"
+      - name: Mypy
+        run: mypy --strict src/ tests/
+
+  hygiene:
+    name: Repo hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check tracked JSON parses and the seam paragraph is intact
+        run: python scripts/check_repo_hygiene.py
+      - name: Install the packages the record check reads with
+        run: pip install --require-hashes -r scripts/release/host-requirements.txt
+      - name: Check the compatibility record against the release tags
+        run: python scripts/release/check_compatibility_record.py --frozen
+
+  # The release tooling's own tests -- tests/release/ and
+  # tests/test_compatibility_record.py -- run here, once on Linux, and
+  # the six per-adapter jobs below ignore them, which keeps each of those
+  # inside its 120 s budget. They read the repository's workflows and
+  # scripts and build their own temporary repositories, so they need
+  # the dev extra only (no adapter's own extra) and no deeper history
+  # than the default checkout, and the coverage gate belongs to the
+  # adapter jobs' own modules, so this job enforces none. This job also
+  # runs the `external` tests of those paths: the ones that download the
+  # pinned build tools from the package index, run the real secret
+  # scanner or start the build container. They are excluded from the
+  # default local selection, and run here, where the runner has Docker
+  # and the index. Windows and macOS (the `test` job below) keep the
+  # whole suite, these tests included, in the default selection.
+  release-tooling:
+    name: test (ubuntu-latest, 3.12, release tooling)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+      - name: Pytest (release tooling)
+        run: >
+          pytest -o addopts="--strict-markers"
+          tests/release tests/test_compatibility_record.py
+
+  # One job per adapter on the Linux runner, matrixed over the four
+  # supported Python versions (3 adapters x 4 pythons = 12 runs) -- the
+  # per-adapter split narrows what each run installs and covers, not
+  # which Python versions get tested; every run stays within the
+  # suite's own 120 s budget, and each enforces the repository's 90%
+  # coverage floor on exactly the modules it exercises (the shared
+  # bridge/mapping plus its own adapter package). The release tooling's
+  # tests (tests/release/ and tests/test_compatibility_record.py) are
+  # not part of any of these runs: every job ignores both paths, and
+  # the release-tooling job above runs them once. "The shared tests"
+  # below means the tests outside every adapter's own directory, those
+  # two paths aside. Windows and macOS below run the whole suite in
+  # one job, uncapped, the release tooling's tests included.
+  #
+  # Each job also ignores the OTHER two adapters' own replay-gate and
+  # upgrade-path test files explicitly: those live under tests/replay/
+  # and tests/upgrade/, not under an adapter's own tests/<adapter>/
+  # directory, so the blanket --ignore=tests/<adapter> above never
+  # reaches them -- and each one imports its own adapter, which this
+  # job does not install. Symmetric in all three jobs: the openai job
+  # runs the shared tests plus tests/openai_agents/, its own
+  # tests/replay/test_replay_gate.py and tests/upgrade/test_upgrade_path.py;
+  # the google-adk job runs the shared tests plus tests/google_adk/, its
+  # own tests/replay/test_memory_replay_gate.py and
+  # tests/upgrade/test_memory_upgrade_path.py; the langgraph job runs the
+  # shared tests plus tests/langgraph/, its own
+  # tests/replay/test_store_replay_gate.py and
+  # tests/upgrade/test_store_upgrade_path.py.
+  #
+  # The same applies to the two top-level "unchanged" scope-check
+  # files (tests/test_openai_adapter_unchanged.py and
+  # tests/test_bridge_and_google_adk_unchanged.py): neither lives under
+  # an adapter's own tests/<adapter>/ directory either, and each
+  # imports an adapter this job may not install. Each job ignores
+  # whichever of the two it cannot import: openai ignores the
+  # bridge/google-adk one, google-adk ignores the openai one, and
+  # langgraph (installing neither) ignores both.
+  test-linux-openai-agents:
+    name: test (ubuntu-latest, ${{ matrix.python-version }}, openai-agents)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev,openai-agents]"
+      - name: Check the compatibility record against the installed versions
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- release-target.json; then
+            echo "release-target.json is unchanged against the base; the record check does not apply."
+          else
+            python scripts/release/check_compatibility_record.py --installed highest --axes engrava openai-agents
+          fi
+      - name: Pytest (shared tests plus openai-agents)
+        run: >
+          pytest -o addopts="--strict-markers"
+          --ignore=tests/release --ignore=tests/test_compatibility_record.py
+          --ignore=tests/google_adk --ignore=tests/langgraph
+          --ignore=tests/replay/test_memory_replay_gate.py
+          --ignore=tests/upgrade/test_memory_upgrade_path.py
+          --ignore=tests/replay/test_store_replay_gate.py
+          --ignore=tests/upgrade/test_store_upgrade_path.py
+          --ignore=tests/test_bridge_and_google_adk_unchanged.py
+          --cov=engrava_integrations._bridge
+          --cov=engrava_integrations._mapping
+          --cov=src/engrava_integrations/openai_agents
+          --cov-fail-under=90 --cov-report=term-missing
+          -m "not external"
+
+  test-linux-google-adk:
+    name: test (ubuntu-latest, ${{ matrix.python-version }}, google-adk)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev,google-adk]"
+      - name: Check the compatibility record against the installed versions
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- release-target.json; then
+            echo "release-target.json is unchanged against the base; the record check does not apply."
+          else
+            python scripts/release/check_compatibility_record.py --installed highest --axes engrava google-adk
+          fi
+      - name: Pytest (shared tests plus google-adk)
+        run: >
+          pytest -o addopts="--strict-markers"
+          --ignore=tests/release --ignore=tests/test_compatibility_record.py
+          --ignore=tests/openai_agents --ignore=tests/langgraph
+          --ignore=tests/replay/test_replay_gate.py
+          --ignore=tests/upgrade/test_upgrade_path.py
+          --ignore=tests/replay/test_store_replay_gate.py
+          --ignore=tests/upgrade/test_store_upgrade_path.py
+          --ignore=tests/test_openai_adapter_unchanged.py
+          --cov=engrava_integrations._bridge
+          --cov=engrava_integrations._mapping
+          --cov=src/engrava_integrations/google_adk
+          --cov-fail-under=90 --cov-report=term-missing
+          -m "not external"
+
+  test-linux-langgraph:
+    name: test (ubuntu-latest, ${{ matrix.python-version }}, langgraph)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev,langgraph]" langgraph langgraph-prebuilt
+      - name: Check the compatibility record against the installed versions
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- release-target.json; then
+            echo "release-target.json is unchanged against the base; the record check does not apply."
+          else
+            python scripts/release/check_compatibility_record.py --installed highest --axes engrava langgraph-checkpoint
+          fi
+      - name: Pytest (shared tests plus langgraph)
+        run: >
+          pytest -o addopts="--strict-markers"
+          --ignore=tests/release --ignore=tests/test_compatibility_record.py
+          --ignore=tests/openai_agents --ignore=tests/google_adk
+          --ignore=tests/replay/test_replay_gate.py
+          --ignore=tests/upgrade/test_upgrade_path.py
+          --ignore=tests/replay/test_memory_replay_gate.py
+          --ignore=tests/upgrade/test_memory_upgrade_path.py
+          --ignore=tests/test_openai_adapter_unchanged.py
+          --ignore=tests/test_bridge_and_google_adk_unchanged.py
+          --cov=engrava_integrations._bridge
+          --cov=engrava_integrations._mapping
+          --cov=src/engrava_integrations/langgraph
+          --cov-fail-under=90 --cov-report=term-missing
+          -m "not external"
+
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev,openai-agents,google-adk,langgraph]" langgraph langgraph-prebuilt
+      - name: Pytest
+        run: pytest
+
+  # The floor job, split per adapter the same way (and for the same
+  # reason) the regular Linux jobs above are: the whole suite at the
+  # floor pins does not fit the 120 s budget as one job, and each
+  # adapter's share does. Each split keeps the floor pins and the exact
+  # same per-adapter file ignores as its regular-dependency counterpart
+  # above.
+  test-floor-openai-agents:
+    name: test (ubuntu-latest, 3.11, floor dependencies, openai-agents)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev,openai-agents]"
+      - name: Pin to the declared floor
+        run: pip install "engrava==0.7.2" "openai-agents==0.22.0"
+      - name: Check the compatibility record against the installed versions
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- release-target.json; then
+            echo "release-target.json is unchanged against the base; the record check does not apply."
+          else
+            python scripts/release/check_compatibility_record.py --installed floor --axes engrava openai-agents
+          fi
+      - name: Pytest (shared tests plus openai-agents)
+        run: >
+          pytest -o addopts="--strict-markers"
+          --ignore=tests/release --ignore=tests/test_compatibility_record.py
+          --ignore=tests/google_adk --ignore=tests/langgraph
+          --ignore=tests/replay/test_memory_replay_gate.py
+          --ignore=tests/upgrade/test_memory_upgrade_path.py
+          --ignore=tests/replay/test_store_replay_gate.py
+          --ignore=tests/upgrade/test_store_upgrade_path.py
+          --ignore=tests/test_bridge_and_google_adk_unchanged.py
+          --cov=engrava_integrations._bridge
+          --cov=engrava_integrations._mapping
+          --cov=src/engrava_integrations/openai_agents
+          --cov-fail-under=90 --cov-report=term-missing
+          -m "not external"
+
+  test-floor-google-adk:
+    name: test (ubuntu-latest, 3.11, floor dependencies, google-adk)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev,google-adk]"
+      - name: Pin to the declared floor
+        run: pip install "engrava==0.7.2" "google-adk==2.0.0"
+      - name: Check the compatibility record against the installed versions
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- release-target.json; then
+            echo "release-target.json is unchanged against the base; the record check does not apply."
+          else
+            python scripts/release/check_compatibility_record.py --installed floor --axes engrava google-adk
+          fi
+      - name: Pytest (shared tests plus google-adk)
+        run: >
+          pytest -o addopts="--strict-markers"
+          --ignore=tests/release --ignore=tests/test_compatibility_record.py
+          --ignore=tests/openai_agents --ignore=tests/langgraph
+          --ignore=tests/replay/test_replay_gate.py
+          --ignore=tests/upgrade/test_upgrade_path.py
+          --ignore=tests/replay/test_store_replay_gate.py
+          --ignore=tests/upgrade/test_store_upgrade_path.py
+          --ignore=tests/test_openai_adapter_unchanged.py
+          --cov=engrava_integrations._bridge
+          --cov=engrava_integrations._mapping
+          --cov=src/engrava_integrations/google_adk
+          --cov-fail-under=90 --cov-report=term-missing
+          -m "not external"
+
+  test-floor-langgraph:
+    name: test (ubuntu-latest, 3.11, floor dependencies, langgraph)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -e ".[dev,langgraph]" langgraph langgraph-prebuilt
+      - name: Pin to the declared floor
+        run: pip install "engrava==0.7.2" "langgraph-checkpoint==2.1.0" "langgraph==1.0.0" "langgraph-prebuilt==1.0.0"
+      - name: Check the compatibility record against the installed versions
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- release-target.json; then
+            echo "release-target.json is unchanged against the base; the record check does not apply."
+          else
+            python scripts/release/check_compatibility_record.py --installed floor --axes engrava langgraph-checkpoint
+          fi
+      - name: Pytest (shared tests plus langgraph)
+        run: >
+          pytest -o addopts="--strict-markers"
+          --ignore=tests/release --ignore=tests/test_compatibility_record.py
+          --ignore=tests/openai_agents --ignore=tests/google_adk
+          --ignore=tests/replay/test_replay_gate.py
+          --ignore=tests/upgrade/test_upgrade_path.py
+          --ignore=tests/replay/test_memory_replay_gate.py
+          --ignore=tests/upgrade/test_memory_upgrade_path.py
+          --ignore=tests/test_openai_adapter_unchanged.py
+          --ignore=tests/test_bridge_and_google_adk_unchanged.py
+          --cov=engrava_integrations._bridge
+          --cov=engrava_integrations._mapping
+          --cov=src/engrava_integrations/langgraph
+          --cov-fail-under=90 --cov-report=term-missing
+          -m "not external"

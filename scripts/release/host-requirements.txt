@@ -1,0 +1,9 @@
+# The only Python package the release runner installs, with hashes: `pip install --require-hashes
+# -r scripts/release/host-requirements.txt`. The record check (check_compatibility_record.py)
+# imports `packaging`; it runs on the runner, inside semantic-release's `prepare`, so it must not
+# come from an unverified download. It is installed before the release token exists. Everything
+# else that comes from the package index runs in the containers of in_container.sh
+# (build-requirements.txt, by hash, and requirements.txt).
+packaging==26.3 \
+    --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c \
+    --hash=sha256:94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79
