@@ -588,8 +588,8 @@ this project's own tests need them, to run a real compiled graph.
 `engrava-integrations` owns the framework-interface seam: library adapters
 implementing a framework's own memory interface (LangGraph `BaseStore`, Google
 ADK `BaseMemoryService`, OpenAI Agents SDK `Session`, CrewAI, LlamaIndex).
-`engrava-plugins` owns the harness seam: installable bundles for agent hosts.
-`engrava-mcp` owns the tool seam.
+Installable bundles for agent hosts (the harness seam) are not part of this
+repository. `engrava-mcp` owns the tool seam.
 
 "Integrations" is a wide word, so that split is checked rather than merely
 stated: [`docs/seam-boundary.md`](https://github.com/sovantica/engrava-integrations/blob/main/docs/seam-boundary.md) holds the canonical
