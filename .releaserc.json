@@ -70,7 +70,13 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "bash scripts/release/build.sh ${nextRelease.version}"
+        "prepareCmd": "python scripts/check_publish_denylist.py --run -- bash scripts/release/build.sh ${nextRelease.version}"
+      }
+    ],
+    [
+      "@semantic-release/exec",
+      {
+        "prepareCmd": "python scripts/check_publish_denylist.py --wheel dist/engrava_integrations-${nextRelease.version}-py3-none-any.whl --sdist dist/engrava_integrations-${nextRelease.version}.tar.gz --changelog CHANGELOG.md"
       }
     ],
     [

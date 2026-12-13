@@ -23,11 +23,13 @@ from tests.release._support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+SCAN_STEP = "Scan the tracked tree and the commit history for private names"
 TARGET_TAG_CHECK = "Fail if the declared release target's tag is not reachable from HEAD"
 RELEASE_STEPS = [
     "Checkout",
     "Setup Node",
     "Setup Python",
+    SCAN_STEP,
     "Install the release tools",
     "Install gitleaks (pinned binary, checksum-verified)",
     "Install semantic-release",
@@ -49,6 +51,7 @@ PUBLISH_STEPS = [
     "Publish to PyPI (trusted publishing)",
 ]
 RUNS = {
+    SCAN_STEP: "python3 scripts/check_publish_denylist.py --tree --history",
     "Install the release tools": (
         "python -m pip install --require-hashes -r scripts/release/host-requirements.txt"
     ),
@@ -58,7 +61,9 @@ RUNS = {
     "Record the tags at HEAD": (
         'python scripts/release/detect_release.py record "$RUNNER_TEMP/tags-before.txt"'
     ),
-    "Run semantic-release": "npx semantic-release",
+    "Run semantic-release": (
+        "python scripts/check_publish_denylist.py --run --pass-denylist -- npx semantic-release"
+    ),
     "Detect whether a release was published": (
         'python scripts/release/detect_release.py detect "$RUNNER_TEMP/tags-before.txt"'
     ),
@@ -129,8 +134,9 @@ def test_the_release_job_runs_its_steps_in_the_documented_order() -> None:
     """Detection brackets the semantic-release run, and the artefact is uploaded last.
 
     Expected: the release job's step names are exactly the documented sequence: checkout, Node,
-    Python, tools, scanner, semantic-release install, token, record, run, detect, target-tag check,
-    upload; it runs on ubuntu-latest and exposes the detection step's two outputs.
+    Python, the private-name scan, tools, scanner, semantic-release install, token, record, run,
+    detect, target-tag check, upload; it runs on ubuntu-latest and exposes the detection step's two
+    outputs.
     Source: the release workflow: the tags are recorded before semantic-release runs and compared
     after it, and the target's tag is checked unconditionally after that.
     """
@@ -184,7 +190,8 @@ def test_the_release_token_comes_from_the_app_and_only_semantic_release_reads_it
         "private-key": "${{ secrets.RELEASE_APP_PRIVATE_KEY }}",
     }
     assert steps["Run semantic-release"]["env"] == {
-        "GITHUB_TOKEN": "${{ steps.app-token.outputs.token }}"
+        "GITHUB_TOKEN": "${{ steps.app-token.outputs.token }}",
+        "PUBLISH_DENYLIST": "${{ secrets.PUBLISH_DENYLIST }}",
     }
     holders = [name for name, step in steps.items() if "GITHUB_TOKEN" in step.get("env", {})]
     assert holders == ["Run semantic-release"]
