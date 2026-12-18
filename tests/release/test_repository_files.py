@@ -9,6 +9,8 @@ import re
 import tomllib
 from typing import TYPE_CHECKING
 
+import yaml
+
 from tests.release._support import (
     commit_all,
     git,
@@ -205,3 +207,77 @@ def test_the_readme_branching_row_names_dev_main_and_the_release_branches() -> N
         "`dev` triggers the release and "
         "`main` follows it by forward merge |"
     )
+
+
+#: The README headings that open an adapter's section.
+ADAPTER_HEADINGS = (
+    "## OpenAI Agents SDK session adapter",
+    "## Google ADK memory service",
+    "## LangGraph store",
+)
+CONFIG_HEADING = "## The configuration file"
+_YAML_BLOCK = re.compile(r"^```yaml\n(.*?)^```$", re.MULTILINE | re.DOTALL)
+
+
+def configuration_section_problems(readme: str) -> list[str]:
+    """Return what is wrong with the README's configuration-file section; empty when it is sound.
+
+    The section must exist, come before the first adapter's heading, and hold a ``yaml`` block that
+    parses to a mapping with ``database.path``.
+    """
+    lines = readme.splitlines()
+    if CONFIG_HEADING not in lines:
+        return [f"the README has no {CONFIG_HEADING!r} heading"]
+    start = lines.index(CONFIG_HEADING)
+    adapters = [lines.index(heading) for heading in ADAPTER_HEADINGS if heading in lines]
+    if adapters and start > min(adapters):
+        return [f"{CONFIG_HEADING!r} comes after an adapter heading"]
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    block = _YAML_BLOCK.search("\n".join(lines[start:end]) + "\n")
+    if block is None:
+        return ["the section holds no yaml block"]
+    try:
+        parsed = yaml.safe_load(block.group(1))
+    except yaml.YAMLError as error:
+        return [f"the yaml block does not parse: {error}"]
+    database = parsed.get("database") if isinstance(parsed, dict) else None
+    if not isinstance(database, dict) or not database.get("path"):
+        return ["the yaml block has no database.path"]
+    return []
+
+
+def test_the_readme_explains_the_configuration_file_before_the_first_adapter() -> None:
+    """The quick start opens ``engrava.yaml``, so the README says what that file holds first.
+
+    Expected: a ``## The configuration file`` heading before the first adapter heading, whose
+    section holds a ``yaml`` block that parses and carries ``database.path``.
+    Source: every adapter example opens a store from ``engrava.yaml``; a reader who copies one
+    meets a missing file unless the README shows the file.
+    """
+    assert configuration_section_problems(_text("README.md")) == []
+
+
+def test_a_readme_without_a_sound_configuration_section_is_reported() -> None:
+    """The counter-states: each way the section can be missing or wrong is named.
+
+    Expected: the block removed, the heading moved after an adapter, the heading removed, an
+    unparseable block and a block without ``database.path`` are each reported; the README as it
+    stands is not.
+    Source: the check above would also pass if it could not fail.
+    """
+    readme = _text("README.md")
+    section = readme[readme.index(CONFIG_HEADING) : readme.index(ADAPTER_HEADINGS[0])]
+    block = section[section.index("```yaml") : section.rindex("```") + 3]
+    config_line = "  path: ./agent-sessions.db"
+    moved = readme.replace(section, "").replace(ADAPTER_HEADINGS[1], section + ADAPTER_HEADINGS[1])
+    states = {
+        "block removed": readme.replace(block, ""),
+        "heading moved after an adapter": moved,
+        "heading removed": readme.replace(CONFIG_HEADING, "## Configuration"),
+        "yaml does not parse": readme.replace(config_line, "  path: [unclosed"),
+        "no database.path": readme.replace(config_line, "  file: ./agent-sessions.db"),
+    }
+    assert configuration_section_problems(readme) == []
+    for name, text in states.items():
+        assert text != readme, name
+        assert configuration_section_problems(text), name

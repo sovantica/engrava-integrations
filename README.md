@@ -13,6 +13,21 @@ becomes ordinary records in an Engrava store you can inspect.
 Support order for further frameworks is undecided; it will follow checks of
 each framework's interface and maintenance status.
 
+## The configuration file
+
+All three adapters open a store from the path of an Engrava config file,
+written `engrava.yaml` in the examples below, and there is no default
+location. The smallest working file is two lines:
+
+```yaml
+database:
+  path: ./agent-sessions.db
+```
+
+Use a database file dedicated to the adapter's records, separate from any file
+your agent also writes memories into. The full set of config keys is documented
+in the [Engrava README](https://github.com/sovantica/engrava).
+
 ## OpenAI Agents SDK session adapter
 
 An Engrava-backed `agents.memory.Session` for the
