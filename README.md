@@ -624,6 +624,20 @@ the highest version its declared range admitted at the time. A version published
 declared range is unverified until a release exercises it. `pyproject.toml` is authoritative for
 the ranges; this section reports them. `State` is `tested`, `unverified` or `broken`.
 
+### 0.1.1
+
+| Axis | Declared range | Floor exercised | Highest exercised | State |
+|---|---|---|---|---|
+| engrava | >=0.7.2,<0.9 | 0.7.2 | 0.8.0 | tested |
+| openai-agents (`[openai-agents]`) | >=0.22.0,<0.24 | 0.22.0 | 0.23.1 | tested |
+| google-adk (`[google-adk]`) | >=2.0.0,<3 | 2.0.0 | 2.16.1 | tested |
+| langgraph-checkpoint (`[langgraph]`) | >=2.1.0,<5 | 2.1.0 | 4.3.2 | tested |
+
+- Python: 3.11, 3.12, 3.13, 3.14
+- Format identifiers: OpenAI Agents session mapping 1; Google ADK memory mapping 1; LangGraph store mapping 1
+- Deprecated extras: none
+- Notes: Patch release: README links made absolute for the PyPI page; no adapter change.
+
 ### 0.1.0
 
 | Axis | Declared range | Floor exercised | Highest exercised | State |
