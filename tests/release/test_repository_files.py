@@ -281,3 +281,23 @@ def test_a_readme_without_a_sound_configuration_section_is_reported() -> None:
     for name, text in states.items():
         assert text != readme, name
         assert configuration_section_problems(text), name
+
+
+README_TITLE = "# Engrava Integrations"
+
+
+def test_the_readme_is_titled_with_the_product_name() -> None:
+    """The README opens with the product name, not the package name.
+
+    Expected: the first line of README.md is exactly ``# Engrava Integrations``; the package name
+    ``# engrava-integrations`` and a README with no title line are each refused.
+    Source: the README is the repository's front page, which names the product; the package name
+    stays in code spans and install commands.
+    """
+    readme = _text("README.md")
+    assert readme.splitlines()[0] == README_TITLE
+    for name, text in {
+        "package name as title": readme.replace(README_TITLE, "# engrava-integrations", 1),
+        "no title line": readme.split("\n", 1)[1],
+    }.items():
+        assert text.splitlines()[0] != README_TITLE, name

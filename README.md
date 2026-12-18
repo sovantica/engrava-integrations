@@ -1,4 +1,4 @@
-# engrava-integrations
+# Engrava Integrations
 
 Give your agent framework durable, searchable memory in
 [Engrava](https://github.com/sovantica/engrava), a memory database for AI
