@@ -643,7 +643,7 @@ the ranges; this section reports them. `State` is `tested`, `unverified` or `bro
 
 | Axis | Declared range | Floor exercised | Highest exercised | State |
 |---|---|---|---|---|
-| engrava | >=0.7.2,<0.9 | 0.7.2 | 0.8.0 | tested |
+| engrava | >=0.7.2,<0.9 | 0.7.2 | 0.8.1 | tested |
 | openai-agents (`[openai-agents]`) | >=0.22.0,<0.24 | 0.22.0 | 0.23.1 | tested |
 | google-adk (`[google-adk]`) | >=2.0.0,<3 | 2.0.0 | 2.17.1 | tested |
 | langgraph-checkpoint (`[langgraph]`) | >=2.1.0,<5 | 2.1.0 | 4.4.1 | tested |
