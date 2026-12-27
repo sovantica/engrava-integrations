@@ -190,10 +190,14 @@ class EngravaStore(BaseStore):
 
     @staticmethod
     def _disclose_embedding_posture(config: EngravaConfig) -> None:
-        """Warn when nothing will be embedded on write, saying what that leaves."""
+        """Say when nothing will be embedded on write, saying what that leaves.
+
+        No provider configured is an ordinary setup and is logged at ``INFO``;
+        a provider with ``auto_embed`` off is a ``WARNING``.
+        """
         embeddings = config.embeddings
         if embeddings is None or embeddings.provider is None:
-            logger.warning(
+            logger.info(
                 "Items are not embedded on write for this store, and no search "
                 "query is embedded either: no embedding provider is configured, so "
                 "no search uses vectors. See Engrava's embeddings guide."

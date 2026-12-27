@@ -175,11 +175,14 @@ later.
 
 - an `INFO` line naming the config path and the database file it resolves
   to, showing where your conversation history lives on first use;
-- a `WARNING` when nothing will be embedded on write: no embedding provider
-  configured at all, **or** one configured with `auto_embed` off: session
-  records are stored and replayed normally but are written without a
-  vector. The warning names which of the two holds and points to
-  Engrava's embeddings guide;
+- an `INFO` line when nothing will be embedded on write because no embedding
+  provider is configured at all: session records are stored and replayed
+  normally but are written without a vector. That is an ordinary setup, so
+  it is not a warning. The message points to Engrava's embeddings guide;
+- a `WARNING` when a provider is configured with `auto_embed` off: the
+  configuration names a provider that a write never calls, so session
+  records are written without a vector. The message points to Engrava's
+  embeddings guide;
 - a `WARNING` when the store has a default TTL configured: session records
   get an expiry from it, and Engrava's TTL cleanup keeps every record this
   adapter writes, because all of them are pinned, so session history never
@@ -187,7 +190,7 @@ later.
 
 **An adapter reads the configuration file itself at open.** That read
 gives the database path in its `INFO` line and its embedding and TTL
-warnings, and, for the LangGraph store, the expansion-budget refusal and
+messages, and, for the LangGraph store, the expansion-budget refusal and
 the `collapse_pool_factor` its ranking window uses. Engrava's
 `from_config` then reads the file again to build the store, so a file
 replaced while a store opens can leave those apart from the store that
@@ -651,7 +654,7 @@ the ranges; this section reports them. `State` is `tested`, `unverified` or `bro
 - Python: 3.11, 3.12, 3.13, 3.14
 - Format identifiers: OpenAI Agents session mapping 1; Google ADK memory mapping 1; LangGraph store mapping 1
 - Deprecated extras: none
-- Notes: Patch release: README links made absolute for the PyPI page; no adapter change.
+- Notes: Patch release: a missing embedding provider is logged at INFO instead of WARNING, and the README is fixed for the PyPI page.
 
 ### 0.1.0
 
