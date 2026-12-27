@@ -6,6 +6,8 @@ repo's own virtual environment:
 
     python tests/upgrade/make_fixture.py 0.1.0
 
+Run it on the lowest engrava the release supports, because the floor jobs open the file.
+
 An existing release's fixture is never regenerated: this refuses to run if
 the target directory already exists. Writes three files: ``engrava.db``
 (the checkpointed, single-file database the release actually wrote),
