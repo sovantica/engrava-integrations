@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "engrava-integrations"
-version = "0.1.0"
+version = "0.1.1"
 description = "Adapters that expose Engrava through an agent framework's own memory interface"
 readme = "README.md"
 requires-python = ">=3.11"
