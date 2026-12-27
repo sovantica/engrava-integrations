@@ -1,10 +1,23 @@
 name: CI
 
+# A push starts CI on dev only. main and release/** are not in the push list because a pull request
+# into either runs the same checks on the merge result, and main's protection requires the branch
+# to be up to date; the push that follows would repeat that run. A release branch is pushed together
+# with its pull request. A tip pushed to main or release/** without one gets no CI run. Pull
+# requests still cover main, dev and release/**.
 on:
   push:
-    branches: [main, dev, "release/**"]
+    branches: [dev]
   pull_request:
     branches: [main, dev, "release/**"]
+
+# A newer push to a pull request stops that pull request's older run. A push is never cancelled:
+# dev's runs belong to the merged commits and to the release commit that semantic-release pushes,
+# and each push gets a group of its own, so two quick pushes both finish. The group of a pull
+# request is its number; a push uses its run id.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

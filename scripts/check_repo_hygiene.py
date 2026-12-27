@@ -8,8 +8,8 @@ or a test suite is the Makefile's business; this file makes no claim about it.
    itself to the tools that read it. A file that does not parse is not a style
    problem; it is a description nothing can load.
 
-2. **The seam paragraph drifting.** The boundary between `engrava-integrations`,
-   `engrava-plugins` and `engrava-mcp` is a standing condition, not a one-time note:
+2. **The seam paragraph drifting.** The boundary between `engrava-integrations` and the
+   repositories that own the neighbouring seams is a standing condition, not a one-time note:
    a catch-all name widens unless something keeps saying what it does not cover.
    `docs/seam-boundary.md` holds the wording between two markers, `README.md` must
    carry it, and the digest below pins it.
@@ -20,7 +20,7 @@ or a test suite is the Makefile's business; this file makes no claim about it.
    sibling repository carries the same paragraph, and a single change that also
    edits the constant below passes. A constant living in the repository under test
    cannot be that repository's own authority over a shared boundary. Comparing the
-   two repositories against each other is a separate check that runs outside both.
+   repositories against each other would have to run outside both; none runs today.
 
    It also checks presence, not surroundings: a README carrying the paragraph and
    qualifying it two lines later passes. No text comparison settles that; review
@@ -45,7 +45,7 @@ README = Path("README.md")
 
 # SHA-256 of the normalised paragraph. It is a tripwire against drift, not an
 # authority: see the module docstring.
-CANONICAL_DIGEST = "322dc79b030c3e5e9f85810d30c660a499df52b235f6cb5f74060a2eb87b77c3"
+CANONICAL_DIGEST = "3a1db56a67cc832aa684b7d603984fe8f970f8c29dad6a9eccdc3ae55eb617ac"
 
 
 def repo_root() -> Path:

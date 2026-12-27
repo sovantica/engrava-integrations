@@ -20,7 +20,7 @@ Assume every commit message, PR title, PR body, branch name, code comment, and d
 - An adapter translates; it does not decide. No retrieval tuning per framework, ever.
 - Dependency runs one way: this package depends on `engrava`; `engrava` never depends on it.
 - No framework package is a base dependency; each arrives through its own extra.
-- An installable bundle for an agent host belongs in `engrava-plugins`, not here.
+- An installable bundle for an agent host does not belong here.
 - Quality gate: ruff ALL + mypy strict + 90% test coverage (`make check`).
 
 ## Code quality: zero-compromise bar

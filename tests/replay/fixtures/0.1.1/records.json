@@ -1,0 +1,89 @@
+{
+  "records": [
+    {
+      "thought_id": "11111111-0000-0000-0000-000000000001",
+      "content": "{\"role\": \"user\", \"content\": \"hello from session one\"}",
+      "essence": "user: hello from session one",
+      "thought_type": "NOTE",
+      "priority": "P3",
+      "lifecycle_status": "ACTIVE",
+      "source": "openai-agents-session",
+      "pinned": true,
+      "metadata": {
+        "engrava_integrations": {
+          "mapping": 1,
+          "kind": "openai_agents_session_item",
+          "session_id": "replay-session-one",
+          "thought_id": "11111111-0000-0000-0000-000000000001",
+          "order": 1759500000000000001
+        }
+      }
+    },
+    {
+      "thought_id": "11111111-0000-0000-0000-000000000002",
+      "content": "{\"role\": \"assistant\", \"content\": \"hi there\"}",
+      "essence": "assistant: hi there",
+      "thought_type": "NOTE",
+      "priority": "P3",
+      "lifecycle_status": "ACTIVE",
+      "source": "openai-agents-session",
+      "pinned": true,
+      "metadata": {
+        "engrava_integrations": {
+          "mapping": 1,
+          "kind": "openai_agents_session_item",
+          "session_id": "replay-session-one",
+          "thought_id": "11111111-0000-0000-0000-000000000002",
+          "order": 1759500000000000002
+        }
+      }
+    },
+    {
+      "thought_id": "22222222-0000-0000-0000-000000000001",
+      "content": "{\"role\": \"user\", \"content\": \"hello from session two\"}",
+      "essence": "user: hello from session two",
+      "thought_type": "NOTE",
+      "priority": "P3",
+      "lifecycle_status": "ACTIVE",
+      "source": "openai-agents-session",
+      "pinned": true,
+      "metadata": {
+        "engrava_integrations": {
+          "mapping": 1,
+          "kind": "openai_agents_session_item",
+          "session_id": "replay-session-two",
+          "thought_id": "22222222-0000-0000-0000-000000000001",
+          "order": 1759500000000000003
+        }
+      }
+    },
+    {
+      "thought_id": "33333333-0000-0000-0000-000000000099",
+      "content": "{\"copied\": \"a derived child that copied its source's metadata verbatim\"}",
+      "essence": "session item",
+      "thought_type": "OBSERVATION",
+      "priority": "P3",
+      "lifecycle_status": "ACTIVE",
+      "source": "openai-agents-session",
+      "pinned": false,
+      "metadata": {
+        "engrava_integrations": {
+          "mapping": 1,
+          "kind": "openai_agents_session_item",
+          "session_id": "replay-session-one",
+          "thought_id": "11111111-0000-0000-0000-000000000001",
+          "order": 1759500000000000001
+        }
+      }
+    }
+  ],
+  "expected_matches": {
+    "replay-session-one": [
+      "11111111-0000-0000-0000-000000000001",
+      "11111111-0000-0000-0000-000000000002"
+    ],
+    "replay-session-two": [
+      "22222222-0000-0000-0000-000000000001"
+    ]
+  }
+}

@@ -6,6 +6,8 @@ repo's own virtual environment::
 
     python tests/upgrade/make_store_fixture.py 0.1.0
 
+Run it on the lowest engrava the release supports, because the floor jobs open the file.
+
 An existing release's fixture is never regenerated: this refuses to run
 if ``store.db`` already exists for that release. Writes three files
 beside the other two fixtures' own: ``store.db`` (the checkpointed,

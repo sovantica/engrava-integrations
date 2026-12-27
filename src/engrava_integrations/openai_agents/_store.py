@@ -318,29 +318,33 @@ class EngravaSessionStore:
 
     @staticmethod
     def _disclose_embedding_posture(config: EngravaConfig) -> None:
-        """Warn when nothing will be embedded on write, naming which setting stops it.
+        """Say when nothing will be embedded on write, naming which setting stops it.
 
         Two configurations reach this, with the same consequence -- session
         records are stored and replayed normally but are written without a
-        vector: no provider configured at all, or a provider configured with
-        ``auto_embed`` off (so it never runs on an ordinary write). The
-        warning names which one holds and points to Engrava's embeddings
-        guide rather than listing steps: how a record comes to have a vector
-        depends on more than these two settings.
+        vector. No provider configured at all is an ordinary setup and is
+        logged at ``INFO``; a provider configured with ``auto_embed`` off (so
+        it never runs on an ordinary write) is a ``WARNING``, because the
+        configuration says one thing and the store does another. The message
+        names which one holds and points to Engrava's embeddings guide rather
+        than listing steps: how a record comes to have a vector depends on
+        more than these two settings.
         """
         embeddings = config.embeddings
         if embeddings is None or embeddings.provider is None:
-            reason = "no embedding provider is configured"
+            logger.info(
+                "Session records are not embedded on write for this store (%s): they "
+                "are stored and replayed normally but are written without a vector. "
+                "See Engrava's embeddings guide.",
+                "no embedding provider is configured",
+            )
         elif not embeddings.auto_embed:
-            reason = "auto_embed is off"
-        else:
-            return
-        logger.warning(
-            "Session records are not embedded on write for this store (%s): they "
-            "are stored and replayed normally but are written without a vector. "
-            "See Engrava's embeddings guide.",
-            reason,
-        )
+            logger.warning(
+                "Session records are not embedded on write for this store (%s): they "
+                "are stored and replayed normally but are written without a vector. "
+                "See Engrava's embeddings guide.",
+                "auto_embed is off",
+            )
 
     async def _run_session_call(
         self,

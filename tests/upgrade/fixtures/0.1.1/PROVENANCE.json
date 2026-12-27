@@ -1,0 +1,10 @@
+{
+  "adapter_version": "0.1.1",
+  "created_at": "2026-12-27T10:56:52.417758+00:00",
+  "database_sha256": "00ac8c9235c98c9a8da9993774e788c53f3fbac01d220f9cbc086d1523e10778",
+  "engrava_version": "0.7.2",
+  "generator_path": "tests/upgrade/make_fixture.py",
+  "generator_sha256": "9c6b12c4699417479ae11f08cc33cdb689eec2813219ca504e00f5274e3650c8",
+  "openai_agents_version": "0.23.1",
+  "python_version": "3.13.7"
+}

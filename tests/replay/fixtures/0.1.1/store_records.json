@@ -1,0 +1,921 @@
+{
+ "corruption_target": "35f9c6a6-dd60-5f08-90b5-bc908512aff0",
+ "expected_matches": {
+  "[\"ns1\",\"sub\"]": [
+   "e0374210-730f-5ba6-9f3f-10c89fda0dfb"
+  ],
+  "[\"ns1\"]": [
+   "35f9c6a6-dd60-5f08-90b5-bc908512aff0",
+   "5256d73d-0c98-5a01-bb6e-74a238700171",
+   "e0374210-730f-5ba6-9f3f-10c89fda0dfb"
+  ],
+  "[\"ns2\"]": [
+   "6b29325d-d8e6-51fc-9837-17efbfe08c61"
+  ],
+  "[\"replay-extra\"]": [
+   "e5b760d7-c0dc-59e3-ae94-61e0e894a709",
+   "db3ad142-985b-519d-b1fe-aec44cb6aafe",
+   "574afb76-ef60-5cda-93a2-65372a3c81ff",
+   "fbd384db-9b45-5011-b7e1-c158dd13fa63",
+   "c47bdaa1-d372-5087-8195-451a29f17063",
+   "dcfdb530-1e64-540e-8e2d-4e9041103ca1",
+   "e97e86fd-f54f-5140-829b-c6e6189b86a8"
+  ],
+  "[]": [
+   "35f9c6a6-dd60-5f08-90b5-bc908512aff0",
+   "5256d73d-0c98-5a01-bb6e-74a238700171",
+   "6b29325d-d8e6-51fc-9837-17efbfe08c61",
+   "e0374210-730f-5ba6-9f3f-10c89fda0dfb",
+   "e5b760d7-c0dc-59e3-ae94-61e0e894a709",
+   "db3ad142-985b-519d-b1fe-aec44cb6aafe",
+   "574afb76-ef60-5cda-93a2-65372a3c81ff",
+   "fbd384db-9b45-5011-b7e1-c158dd13fa63",
+   "c47bdaa1-d372-5087-8195-451a29f17063",
+   "dcfdb530-1e64-540e-8e2d-4e9041103ca1",
+   "e97e86fd-f54f-5140-829b-c6e6189b86a8"
+  ]
+ },
+ "expected_namespaces": [
+  [
+   "ns1"
+  ],
+  [
+   "ns1",
+   "sub"
+  ],
+  [
+   "ns1",
+   "sub2"
+  ],
+  [
+   "ns2"
+  ],
+  [
+   "replay-extra"
+  ]
+ ],
+ "records": [
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k1",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\",\"sub\"]",
+     "ns": {
+      "l0": "ns1",
+      "l1": "sub"
+     },
+     "ns_depth": 2,
+     "thought_id": "e0374210-730f-5ba6-9f3f-10c89fda0dfb",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"alpha\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "e0374210-730f-5ba6-9f3f-10c89fda0dfb",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k2",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\",\"sub2\"]",
+     "ns": {
+      "l0": "ns1",
+      "l1": "sub2"
+     },
+     "ns_depth": 2,
+     "thought_id": "5256d73d-0c98-5a01-bb6e-74a238700171",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"beta\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "5256d73d-0c98-5a01-bb6e-74a238700171",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k3",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns2\"]",
+     "ns": {
+      "l0": "ns2"
+     },
+     "ns_depth": 1,
+     "thought_id": "6b29325d-d8e6-51fc-9837-17efbfe08c61",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"gamma\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "6b29325d-d8e6-51fc-9837-17efbfe08c61",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_other_kind",
+     "kind": "some_other_adapter_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "eef45649-0709-516d-9e18-4a439d7bd86f",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"other\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "eef45649-0709-516d-9e18-4a439d7bd86f",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_root",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"langgraph\",\"x\"]",
+     "ns": {
+      "l0": "langgraph",
+      "l1": "x"
+     },
+     "ns_depth": 2,
+     "thought_id": "f158bbcf-744c-5864-82ff-5f74653b46b0",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"root\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "f158bbcf-744c-5864-82ff-5f74653b46b0",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_f",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "083f6b94-7e8c-50ec-8fbe-7b920fd994bc",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{not valid json"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "083f6b94-7e8c-50ec-8fbe-7b920fd994bc",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_g",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[not valid",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "0651a106-79d4-578d-9328-e6e160bbfe19",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"g\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "0651a106-79d4-578d-9328-e6e160bbfe19",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": 12345,
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "8a9f8bee-7b8e-5d9d-8004-96c62f2db261",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"h\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "8a9f8bee-7b8e-5d9d-8004-96c62f2db261",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_i",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 5,
+     "thought_id": "7f9a74eb-7fb2-5c5c-86be-c2080260d7c7",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"i\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "7f9a74eb-7fb2-5c5c-86be-c2080260d7c7",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "indexed": true,
+     "key": "k_j1",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "30f24956-eae9-5f48-8664-a2cb98193bf8",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"j1\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "30f24956-eae9-5f48-8664-a2cb98193bf8",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_j2",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "570a4b3d-3a85-5f82-a1b7-b51e6a3afc78",
+     "updated_at": "2026-01-01T00:00:00Z",
+     "value_json": "{\"text\":\"j2\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "570a4b3d-3a85-5f82-a1b7-b51e6a3afc78",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_k_original",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "efc46a33-169b-5511-98d8-ab4da6d75b5d",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"k_original\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "5f51cda1-67ea-5ada-9b7b-27a809110e8f",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ARCHIVED",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_l",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "a4f1b41f-31a0-5e40-a42e-8f31666ef71e",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"l\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "a4f1b41f-31a0-5e40-a42e-8f31666ef71e",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "expires_at": "2020-01-01T00:00:00.000000+00:00",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_m",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "a13e6e7b-5bf6-5b6f-8403-77318c333e95",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"m\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "a13e6e7b-5bf6-5b6f-8403-77318c333e95",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_n",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "7579c814-d286-5bab-b869-f4d335f82350",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "[\"not\",\"an\",\"object\"]"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "7579c814-d286-5bab-b869-f4d335f82350",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": "not-a-dict"
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "6bf454c2-f9a2-5947-a8a0-c2038bce9155",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": "true",
+     "key": "k_p",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "320e5898-3d05-5e96-9fbb-1b9de1151edc",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"p\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "320e5898-3d05-5e96-9fbb-1b9de1151edc",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "langgraph store item",
+   "essence": "langgraph store item",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "k_q",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"ns1\"]",
+     "ns": {
+      "l0": "ns1"
+     },
+     "ns_depth": 1,
+     "thought_id": "35f9c6a6-dd60-5f08-90b5-bc908512aff0",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"q\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "35f9c6a6-dd60-5f08-90b5-bc908512aff0",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "violation",
+   "essence": "violation",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "nan-value",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "3ba24c25-9e43-58c0-aacf-9aedfd48a06c",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"v\":NaN}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "3ba24c25-9e43-58c0-aacf-9aedfd48a06c",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "violation",
+   "essence": "violation",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-99-99T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "impossible-date",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "5aac01fb-d6d2-5d69-9942-db21de042ff5",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "5aac01fb-d6d2-5d69-9942-db21de042ff5",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "violation",
+   "essence": "violation",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "deep-value",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "740cf610-d17d-57cf-a23e-e14f7cac0d85",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {\"a\": {}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "740cf610-d17d-57cf-a23e-e14f7cac0d85",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "violation",
+   "essence": "violation",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "wrong-self-id",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "00000000-0000-0000-0000-000000000000",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "2a79e7dc-918c-5ecd-af44-9703f95fa07a",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "violation",
+   "essence": "violation",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "overflow-exponent-value",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "c9d91531-51e6-5ec9-b5a7-ec003c7dcee9",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"v\":1e400}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "c9d91531-51e6-5ec9-b5a7-ec003c7dcee9",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "{\"outer\":{\"inner\":{\"x\":1,\"y\":[1,2,3]}}}",
+   "essence": "{\"outer\":{\"inner\":{\"x\":1,\"y\":[1,2,3]}}}",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "nested-value",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "e5b760d7-c0dc-59e3-ae94-61e0e894a709",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"outer\":{\"inner\":{\"x\":1,\"y\":[1,2,3]}}}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "e5b760d7-c0dc-59e3-ae94-61e0e894a709",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "{\"items\":[1,\"two\",3.0,null,true]}",
+   "essence": "{\"items\":[1,\"two\",3.0,null,true]}",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "list-value",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "db3ad142-985b-519d-b1fe-aec44cb6aafe",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"items\":[1,\"two\",3.0,null,true]}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "db3ad142-985b-519d-b1fe-aec44cb6aafe",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "{\"text\":\"h\u00e9llo w\u00f6rld \u65e5\u672c\u8a9e \u00e9mojis \ud83c\udf89\"}",
+   "essence": "{\"text\":\"h\u00e9llo w\u00f6rld \u65e5\u672c\u8a9e \u00e9mojis \ud83c\udf89\"}",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "unicode-value",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "574afb76-ef60-5cda-93a2-65372a3c81ff",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"h\u00e9llo w\u00f6rld \u65e5\u672c\u8a9e \u00e9mojis \ud83c\udf89\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "574afb76-ef60-5cda-93a2-65372a3c81ff",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "{\"text\":\"empty key\"}",
+   "essence": "{\"text\":\"empty key\"}",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "fbd384db-9b45-5011-b7e1-c158dd13fa63",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"empty key\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "fbd384db-9b45-5011-b7e1-c158dd13fa63",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "{\"text\":\"not indexed\"}",
+   "essence": "{\"text\":\"not indexed\"}",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": false,
+     "key": "unindexed-item",
+     "kind": "langgraph_store_item",
+     "mapping_version": 1,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "c47bdaa1-d372-5087-8195-451a29f17063",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"not indexed\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "c47bdaa1-d372-5087-8195-451a29f17063",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "{\"text\":\"missing\"}",
+   "essence": "{\"text\":\"missing\"}",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "mapping-version-missing",
+     "kind": "langgraph_store_item",
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "dcfdb530-1e64-540e-8e2d-4e9041103ca1",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"missing\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "dcfdb530-1e64-540e-8e2d-4e9041103ca1",
+   "thought_type": "NOTE"
+  },
+  {
+   "content": "{\"text\":\"different\"}",
+   "essence": "{\"text\":\"different\"}",
+   "lifecycle_status": "ACTIVE",
+   "metadata": {
+    "engrava_integrations": {
+     "created_at": "2026-01-01T00:00:00.000000+00:00",
+     "indexed": true,
+     "key": "mapping-version-different",
+     "kind": "langgraph_store_item",
+     "mapping_version": 999,
+     "namespace_json": "[\"replay-extra\"]",
+     "ns": {
+      "l0": "replay-extra"
+     },
+     "ns_depth": 1,
+     "thought_id": "e97e86fd-f54f-5140-829b-c6e6189b86a8",
+     "updated_at": "2026-01-01T00:00:00.000000+00:00",
+     "value_json": "{\"text\":\"different\"}"
+    }
+   },
+   "pinned": true,
+   "priority": "P3",
+   "source": "langgraph-store",
+   "thought_id": "e97e86fd-f54f-5140-829b-c6e6189b86a8",
+   "thought_type": "NOTE"
+  }
+ ],
+ "expected_recall_matches": {
+  "[\"ns1\",\"sub\"]": [
+   "e0374210-730f-5ba6-9f3f-10c89fda0dfb"
+  ],
+  "[\"ns1\"]": [
+   "0651a106-79d4-578d-9328-e6e160bbfe19",
+   "083f6b94-7e8c-50ec-8fbe-7b920fd994bc",
+   "30f24956-eae9-5f48-8664-a2cb98193bf8",
+   "35f9c6a6-dd60-5f08-90b5-bc908512aff0",
+   "5256d73d-0c98-5a01-bb6e-74a238700171",
+   "570a4b3d-3a85-5f82-a1b7-b51e6a3afc78",
+   "5f51cda1-67ea-5ada-9b7b-27a809110e8f",
+   "7579c814-d286-5bab-b869-f4d335f82350",
+   "7f9a74eb-7fb2-5c5c-86be-c2080260d7c7",
+   "8a9f8bee-7b8e-5d9d-8004-96c62f2db261",
+   "a13e6e7b-5bf6-5b6f-8403-77318c333e95",
+   "a4f1b41f-31a0-5e40-a42e-8f31666ef71e",
+   "e0374210-730f-5ba6-9f3f-10c89fda0dfb"
+  ],
+  "[\"ns2\"]": [
+   "6b29325d-d8e6-51fc-9837-17efbfe08c61"
+  ],
+  "[\"replay-extra\"]": [
+   "2a79e7dc-918c-5ecd-af44-9703f95fa07a",
+   "3ba24c25-9e43-58c0-aacf-9aedfd48a06c",
+   "574afb76-ef60-5cda-93a2-65372a3c81ff",
+   "5aac01fb-d6d2-5d69-9942-db21de042ff5",
+   "740cf610-d17d-57cf-a23e-e14f7cac0d85",
+   "c9d91531-51e6-5ec9-b5a7-ec003c7dcee9",
+   "db3ad142-985b-519d-b1fe-aec44cb6aafe",
+   "dcfdb530-1e64-540e-8e2d-4e9041103ca1",
+   "e5b760d7-c0dc-59e3-ae94-61e0e894a709",
+   "e97e86fd-f54f-5140-829b-c6e6189b86a8",
+   "fbd384db-9b45-5011-b7e1-c158dd13fa63"
+  ],
+  "[]": [
+   "0651a106-79d4-578d-9328-e6e160bbfe19",
+   "083f6b94-7e8c-50ec-8fbe-7b920fd994bc",
+   "2a79e7dc-918c-5ecd-af44-9703f95fa07a",
+   "30f24956-eae9-5f48-8664-a2cb98193bf8",
+   "35f9c6a6-dd60-5f08-90b5-bc908512aff0",
+   "3ba24c25-9e43-58c0-aacf-9aedfd48a06c",
+   "5256d73d-0c98-5a01-bb6e-74a238700171",
+   "570a4b3d-3a85-5f82-a1b7-b51e6a3afc78",
+   "574afb76-ef60-5cda-93a2-65372a3c81ff",
+   "5aac01fb-d6d2-5d69-9942-db21de042ff5",
+   "5f51cda1-67ea-5ada-9b7b-27a809110e8f",
+   "6b29325d-d8e6-51fc-9837-17efbfe08c61",
+   "740cf610-d17d-57cf-a23e-e14f7cac0d85",
+   "7579c814-d286-5bab-b869-f4d335f82350",
+   "7f9a74eb-7fb2-5c5c-86be-c2080260d7c7",
+   "8a9f8bee-7b8e-5d9d-8004-96c62f2db261",
+   "a13e6e7b-5bf6-5b6f-8403-77318c333e95",
+   "a4f1b41f-31a0-5e40-a42e-8f31666ef71e",
+   "c9d91531-51e6-5ec9-b5a7-ec003c7dcee9",
+   "db3ad142-985b-519d-b1fe-aec44cb6aafe",
+   "dcfdb530-1e64-540e-8e2d-4e9041103ca1",
+   "e0374210-730f-5ba6-9f3f-10c89fda0dfb",
+   "e5b760d7-c0dc-59e3-ae94-61e0e894a709",
+   "e97e86fd-f54f-5140-829b-c6e6189b86a8",
+   "f158bbcf-744c-5864-82ff-5f74653b46b0",
+   "fbd384db-9b45-5011-b7e1-c158dd13fa63"
+  ]
+ }
+}
