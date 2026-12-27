@@ -1,17 +1,93 @@
 # Engrava Integrations
 
-Give your agent framework durable, searchable memory in
-[Engrava](https://github.com/sovantica/engrava), a memory database for AI
-agents, through the framework's own memory interface. You pass the adapter
-where the framework's built-in backend goes, and what your agent remembers
-becomes ordinary records in an Engrava store you can inspect.
+[![CI](https://github.com/sovantica/engrava-integrations/actions/workflows/ci.yml/badge.svg)](https://github.com/sovantica/engrava-integrations/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/engrava-integrations.svg)](https://pypi.org/project/engrava-integrations/)
+[![Python](https://img.shields.io/pypi/pyversions/engrava-integrations.svg)](https://pypi.org/project/engrava-integrations/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-- **OpenAI Agents SDK:** a `Session`, in place of `SQLiteSession`
-- **Google ADK:** a `BaseMemoryService`, in place of `InMemoryMemoryService` or `SqliteMemoryService`
-- **LangGraph:** a `BaseStore`, in place of `InMemoryStore` or `PostgresStore`
+**Agent memory you can open and read, for LangGraph, Google ADK and the OpenAI Agents SDK.**
 
-Support order for further frameworks is undecided; it will follow checks of
-each framework's interface and maintenance status.
+For Python developers who already have an agent and want to see what it remembers. Keep your framework and its
+memory interface, and change the backend. What the adapter stores becomes records in one SQLite file, which you
+can inspect and query with [Engrava](https://github.com/sovantica/engrava), the memory database for AI agents.
+
+![Terminal recording: demo.py saves two notes about Maria through the LangGraph store and prints them back, then engrava query lists both notes as a table from agent-memory.db.](https://raw.githubusercontent.com/sovantica/engrava-integrations/v0.1.1/docs/assets/engrava-integrations-demo.gif)
+
+- **No server and no account.** One file, opened inside your Python process.
+- **Your framework's own interface.** The adapter goes where the built-in memory goes. The differences are listed for
+  each adapter below.
+- **Open to look at.** List and search the stored records from the command line or from Python.
+- **Only what you need.** One extra per framework. MIT licence.
+
+| Framework | Use | In place of | Guide |
+|---|---|---|---|
+| LangGraph | `EngravaStore` | `InMemoryStore`, `PostgresStore` | [LangGraph](https://docs.engrava.ai/getting-started/langgraph/) |
+| Google ADK | `EngravaMemoryService` | `InMemoryMemoryService`, `SqliteMemoryService` | [Google ADK](https://docs.engrava.ai/getting-started/google-adk/) |
+| OpenAI Agents SDK | `EngravaSessionStore`, then `store.session(id)` | `SQLiteSession` | [OpenAI Agents SDK](https://docs.engrava.ai/getting-started/openai-agents-sdk/) |
+
+## Quick start
+
+No API key and no model needed. This one uses the LangGraph store; the guides above have an example for each framework.
+
+```bash
+pip install "engrava-integrations[langgraph]"
+```
+
+Save this as `engrava.yaml`:
+
+```yaml
+database:
+  path: ./agent-memory.db
+# Search by words only. Remove these lines when you set up an embedding provider.
+search:
+  default_vector_weight: 0
+```
+
+Save this as `demo.py` in the same folder, and run it:
+
+```python
+from engrava_integrations.langgraph import EngravaStore
+
+with EngravaStore.open("engrava.yaml") as store:
+    maria = ("maria", "preferences")
+    store.put(maria, "reports", {"text": "Maria prefers short bullet lists in weekly reports."})
+    store.put(maria, "release-day", {"text": "Releases ship on Tuesdays."})
+
+    print(store.get(maria, "release-day").value["text"])
+    print(store.search(maria, query="bullet lists")[0].value["text"])
+```
+
+```text
+Releases ship on Tuesdays.
+Maria prefers short bullet lists in weekly reports.
+```
+
+Now look at what your agent has stored:
+
+```bash
+engrava --db agent-memory.db query "SELECT source, essence FROM thought ORDER BY essence"
+```
+
+```text
+source           essence
+---------------  ---------------------------------------------------------------
+langgraph-store  {"text": "Maria prefers short bullet lists in weekly reports."}
+langgraph-store  {"text": "Releases ship on Tuesdays."}
+```
+
+In your graph, pass the store where you pass one today: `builder.compile(store=store)`.
+
+## Good to know
+
+- **The built-in store may be enough.** The frameworks' own SQLite stores keep data on disk too. Use Engrava when you
+  want to inspect and query what is stored.
+- **One writer per file.** Open one store per database file and share it inside your process.
+- **Search matches words** until you set up an [embedding provider](https://docs.engrava.ai/guides/embeddings/). A
+  LangGraph search also returns items that do not match, after the ranked ones, with score `None`. The OpenAI Agents
+  SDK adapter replays the conversation and has no search of its own.
+- **Google ADK memories keep text only,** and ADK saves a session to memory when you call `add_session_to_memory`.
+- **Three frameworks today.** Support order for further frameworks is undecided; it will follow checks of each
+  framework's interface and maintenance status.
 
 ## The configuration file
 

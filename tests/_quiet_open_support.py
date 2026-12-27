@@ -21,6 +21,21 @@ _PROGRAM = textwrap.dedent(
 )
 
 
+def child_env() -> dict[str, str]:
+    """Return the environment of a child that imports the tree under test with default settings.
+
+    ``PYTHONPATH`` is this tree's ``src``; the variables that change warning or logging behaviour
+    are removed, so what the child prints is what a user sees.
+    """
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in {"PYTHONWARNINGS", "PYTHONDEVMODE", "PYTHONPATH", "PYTHONVERBOSE"}
+    }
+    env["PYTHONPATH"] = str(SRC)
+    return env
+
+
 def run_quiet_open(tmp_path: Path, body: str) -> subprocess.CompletedProcess[str]:
     """Run ``body`` in a fresh interpreter with default logging and warnings, in ``tmp_path``.
 
@@ -32,12 +47,7 @@ def run_quiet_open(tmp_path: Path, body: str) -> subprocess.CompletedProcess[str
         "database:\n  path: ./memory.db\n",
         encoding="utf-8",
     )
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k not in {"PYTHONWARNINGS", "PYTHONDEVMODE", "PYTHONPATH", "PYTHONVERBOSE"}
-    }
-    env["PYTHONPATH"] = str(SRC)
+    env = child_env()
     return subprocess.run(  # noqa: S603 - fixed interpreter, fixed program text
         [sys.executable, "-c", _PROGRAM.format(body=textwrap.dedent(body))],
         cwd=tmp_path,
