@@ -161,24 +161,25 @@ class EngravaMemoryService(BaseMemoryService):
 
     @staticmethod
     def _disclose_embedding_posture(config: EngravaConfig) -> None:
-        """Warn when nothing will be embedded on write, saying what that leaves.
+        """Say when nothing will be embedded on write, saying what that leaves.
 
-        With no provider configured at all, nothing embeds a write or a
-        search query (this adapter passes no query vector of its own), so
-        no search uses vectors, not even ones an earlier provider wrote.
-        With a provider configured but ``auto_embed`` off, a write never
-        calls the provider: a *new* memory is written without a vector, and
-        an update leaves any vector a memory already has untouched --
-        ``update_thought`` neither deletes it nor refreshes it when
-        ``auto_embed`` is off, regardless of whether the text itself
-        changed -- so a memory whose text changes can be left with a stale
-        one. The warnings point to Engrava's embeddings guide rather than
-        listing steps: how a record comes to have a vector depends on more
-        than these two settings.
+        With no provider configured at all (an ordinary setup, logged at
+        ``INFO``), nothing embeds a write or a search query (this adapter
+        passes no query vector of its own), so no search uses vectors, not
+        even ones an earlier provider wrote. With a provider configured but
+        ``auto_embed`` off (logged at ``WARNING``: the configuration says one
+        thing and the store does another), a write never calls the provider:
+        a *new* memory is written without a vector, and an update leaves any
+        vector a memory already has untouched -- ``update_thought`` neither
+        deletes it nor refreshes it when ``auto_embed`` is off, regardless of
+        whether the text itself changed -- so a memory whose text changes can
+        be left with a stale one. The messages point to Engrava's embeddings
+        guide rather than listing steps: how a record comes to have a vector
+        depends on more than these two settings.
         """
         embeddings = config.embeddings
         if embeddings is None or embeddings.provider is None:
-            logger.warning(
+            logger.info(
                 "Memories are not embedded on write for this store, and no search "
                 "query is embedded either: no embedding provider is configured, so "
                 "no search uses vectors. See Engrava's embeddings guide."

@@ -148,8 +148,8 @@ def test_startup_disclosure_names_ttl_and_embedding_posture_and_index_paths(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Expected: opening a store with a default TTL discloses it with exactly one record about it,
-    logged at WARNING level, with the pinned text below, warns of the missing embedding provider,
-    and names its index paths.
+    logged at WARNING level, with the pinned text below, notes the missing embedding provider at
+    INFO, and names its index paths.
 
     Source: the README's TTL passage for the store: a store default TTL gives each new item an
     expiry, engrava's TTL cleanup keeps every record this adapter writes because all are pinned,
@@ -173,8 +173,9 @@ def test_startup_disclosure_names_ttl_and_embedding_posture_and_index_paths(
         assert any(str(config_path) in m for m in messages)
         assert any(str(tmp_path / "engrava.db") in m for m in messages)
         assert any(m.startswith("Engrava-backed LangGraph store opened (config=") for m in messages)
-        # no provider configured
-        assert any(level == logging.WARNING and "not embedded" in m for level, m in records)
+        # no provider configured: an ordinary setup, so INFO and not a warning
+        assert any(level == logging.INFO and "not embedded" in m for level, m in records)
+        assert not any(level >= logging.WARNING and "embed" in m for level, m in records)
         # The TTL warning's own exact text, not merely a substring any
         # change to its case or another fragment would still contain.
         expected_ttl_warning = (
@@ -235,7 +236,7 @@ def test_fully_configured_embeddings_logs_no_posture_warning(
     )
     from engrava_integrations.langgraph import EngravaStore
 
-    with caplog.at_level(logging.WARNING, logger="engrava_integrations.langgraph._store"):
+    with caplog.at_level(logging.INFO, logger="engrava_integrations.langgraph._store"):
         store = EngravaStore.open(config_path)
     try:
         messages = [r.getMessage() for r in caplog.records]
@@ -245,12 +246,14 @@ def test_fully_configured_embeddings_logs_no_posture_warning(
         store.close()
 
 
-def test_no_provider_configured_logs_the_exact_not_embedded_warning_text(
+def test_no_provider_configured_logs_the_exact_not_embedded_info_text(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Expected: with no embeddings provider configured, the "not embedded" warning's
-    EXACT full text is logged at WARNING level -- not merely a message containing a recognizable
-    substring, which a change to any OTHER fragment of the same message would still contain.
+    """Expected: with no embeddings provider configured, the "not embedded" message's
+    EXACT full text is logged at INFO level, and nothing about embeddings at WARNING or
+    above -- a missing provider is an ordinary setup, not a warning. The text is compared in
+    full, not as a recognizable substring, which a change to any OTHER fragment of the same
+    message would still contain.
 
     Source: "_disclose_embedding_posture... Items are not embedded on
     write for this store."
@@ -258,7 +261,7 @@ def test_no_provider_configured_logs_the_exact_not_embedded_warning_text(
     config_path = write_config(tmp_path)
     from engrava_integrations.langgraph import EngravaStore
 
-    with caplog.at_level(logging.WARNING, logger="engrava_integrations.langgraph._store"):
+    with caplog.at_level(logging.INFO, logger="engrava_integrations.langgraph._store"):
         store = EngravaStore.open(config_path)
     try:
         records = [(r.levelno, r.getMessage()) for r in caplog.records]
@@ -267,7 +270,10 @@ def test_no_provider_configured_logs_the_exact_not_embedded_warning_text(
             "query is embedded either: no embedding provider is configured, so "
             "no search uses vectors. See Engrava's embeddings guide."
         )
-        assert (logging.WARNING, expected) in records
+        assert [r for r in records if r[1] == expected] == [(logging.INFO, expected)]
+        assert not any(
+            level >= logging.WARNING and "embed" in message for level, message in records
+        ), records
     finally:
         store.close()
 
@@ -294,7 +300,7 @@ def test_provider_without_auto_embed_logs_the_exact_not_reembedded_warning_text(
     )
     from engrava_integrations.langgraph import EngravaStore
 
-    with caplog.at_level(logging.WARNING, logger="engrava_integrations.langgraph._store"):
+    with caplog.at_level(logging.INFO, logger="engrava_integrations.langgraph._store"):
         store = EngravaStore.open(config_path)
     try:
         records = [(r.levelno, r.getMessage()) for r in caplog.records]

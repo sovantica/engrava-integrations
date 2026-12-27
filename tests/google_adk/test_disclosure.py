@@ -53,7 +53,9 @@ async def test_info_line_names_the_config_and_database_path(
             for r in caplog.records
             if r.levelno == logging.INFO and r.name.startswith(_LOGGER_NAME)
         ]
-        assert len(info_messages) == 1, info_messages
+        # The opened line, then the no-provider message (this config has no provider).
+        assert len(info_messages) == 2, info_messages
+        assert info_messages[1] == _NO_PROVIDER_MESSAGE
         assert info_messages[0] == (
             "Engrava-backed Google ADK memory service opened "
             f"(config={config_path}, database={expected_database_path})"
@@ -62,43 +64,51 @@ async def test_info_line_names_the_config_and_database_path(
         await asyncio.to_thread(service.close)
 
 
-async def test_warns_when_no_embedding_provider_is_configured(
+async def test_logs_at_info_when_no_embedding_provider_is_configured(
     config_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Expected: opening a service with no embedding provider logs the no-provider warning, at
-    WARNING level, with this exact text.
+    """Expected: opening a service with no embedding provider logs the no-provider message once,
+    at INFO level, with this exact text, and nothing about embeddings at WARNING or above.
 
     Source: the README's statement that, like the OpenAI adapter's session store, this service
     discloses at open whether anything will be embedded on write: with no provider, no search uses
-    vectors.
+    vectors; a missing provider is an ordinary setup, so this is not a warning.
     """
-    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
+    with caplog.at_level(logging.INFO, logger=_LOGGER_NAME):
         service = await asyncio.to_thread(EngravaMemoryService.open, config_path)
     try:
-        warnings = [(r.levelno, r.getMessage()) for r in caplog.records]
-        assert (logging.WARNING, _NO_PROVIDER_MESSAGE) in warnings, warnings
+        records = [(r.levelno, r.getMessage()) for r in caplog.records]
+        assert [r for r in records if "not embedded" in r[1]] == [
+            (logging.INFO, _NO_PROVIDER_MESSAGE)
+        ], records
+        assert not any(
+            level >= logging.WARNING and "embed" in message for level, message in records
+        ), records
     finally:
         await asyncio.to_thread(service.close)
 
 
-async def test_warns_as_for_no_provider_when_embeddings_is_configured_but_has_no_provider(
+async def test_logs_at_info_as_for_no_provider_when_embeddings_is_configured_but_has_no_provider(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Expected: an embeddings section with no provider logs the same no-provider warning, at
-    WARNING level, with this exact text.
+    """Expected: an embeddings section with no provider logs the same no-provider message, at
+    INFO level, with this exact text, and nothing about embeddings at WARNING or above.
 
     Source: the README's statement that, like the OpenAI adapter's session store, this service
     discloses at open whether anything will be embedded on write: a section without a provider is
     still no provider.
     """
     config_path = write_config(tmp_path, extra_yaml="embeddings:\n  auto_embed: false\n")
-    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
+    with caplog.at_level(logging.INFO, logger=_LOGGER_NAME):
         service = await asyncio.to_thread(EngravaMemoryService.open, config_path)
     try:
-        warnings = [(r.levelno, r.getMessage()) for r in caplog.records]
-        assert (logging.WARNING, _NO_PROVIDER_MESSAGE) in warnings, warnings
+        records = [(r.levelno, r.getMessage()) for r in caplog.records]
+        assert (logging.INFO, _NO_PROVIDER_MESSAGE) in records, records
+        assert not any(
+            level >= logging.WARNING and "embed" in message for level, message in records
+        ), records
     finally:
         await asyncio.to_thread(service.close)
 
@@ -120,7 +130,7 @@ async def test_warns_when_a_provider_is_configured_but_auto_embed_is_off(
             'embeddings:\n  provider: openai-compatible\n  api_key: "test"\n  auto_embed: false\n'
         ),
     )
-    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
+    with caplog.at_level(logging.INFO, logger=_LOGGER_NAME):
         service = await asyncio.to_thread(EngravaMemoryService.open, config_path)
     try:
         warnings = [(r.levelno, r.getMessage()) for r in caplog.records]
@@ -149,7 +159,7 @@ async def test_does_not_warn_about_embeddings_when_a_provider_and_auto_embed_are
             'embeddings:\n  provider: openai-compatible\n  api_key: "test"\n  auto_embed: true\n'
         ),
     )
-    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
+    with caplog.at_level(logging.INFO, logger=_LOGGER_NAME):
         service = await asyncio.to_thread(EngravaMemoryService.open, config_path)
     try:
         adapter_warnings = [
@@ -158,6 +168,8 @@ async def test_does_not_warn_about_embeddings_when_a_provider_and_auto_embed_are
             if r.levelno >= logging.WARNING and r.name.startswith(_LOGGER_NAME)
         ]
         assert adapter_warnings == []
+        # Captured at INFO: a wrongly logged no-provider message would show here.
+        assert not any("not embedded" in r.getMessage() for r in caplog.records), caplog.records
     finally:
         await asyncio.to_thread(service.close)
 

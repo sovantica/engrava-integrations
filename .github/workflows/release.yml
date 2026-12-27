@@ -13,12 +13,32 @@
 #   5. scripts/release/build.sh              one build of the release commit's tree, then the
 #                                            gates on dist/, then the records. The build and
 #                                            the gates run in two containers
-#                                            (scripts/release/in_container.sh).
+#                                            (scripts/release/in_container.sh). It runs inside
+#                                            the publish gate's --run wrapper (below);
+#   6. scripts/check_publish_denylist.py     scans the wheel, the sdist and CHANGELOG.md for the
+#                                            private names.
+#
+# The publish gate. scripts/check_publish_denylist.py refuses a release that carries a name from
+# the maintainer-held list in the repository secret PUBLISH_DENYLIST. The list is in no repository.
+# The job scans the tracked tree and the commit history in its own step, before semantic-release.
+# semantic-release itself runs under `--run --pass-denylist`, which sanitises its output and lets
+# the two `prepare` commands above read the list; the build runs under `--run` without the list, so
+# its output and what it generates are scanned before the next `prepare` command. The variable is
+# set on those two steps only: no container, no other step and not the `publish` job gets it. A
+# missing or empty secret fails the job (exit 2); there is no skip. One limit: the outer wrapper
+# scans semantic-release's own output only after it returns, so a finding that appears only there
+# fails the job after the tag exists, and no artefact is uploaded, so nothing reaches PyPI.
 #
 # semantic-release aborts the whole step at the first plugin that fails, and creates the tag
-# and pushes only after every `prepare` plugin has succeeded. So a refusal at any gate stops
-# the run before a commit, a tag or a release exists. That ordering comes from the plugin
-# contract, not from a job condition.
+# and pushes only after every `prepare` plugin has succeeded. So a refusal by the tree and history
+# scan step or by any `prepare` gate stops the run before a commit, a tag or a release exists. That
+# ordering comes from the plugin contract, not from a job condition. The exception is the one
+# stated above: a finding that appears only in semantic-release's own output is caught by the outer
+# wrapper after it returns, so the job fails after the commit, the tag and the GitHub Release may
+# exist; no artefact is uploaded, so nothing reaches PyPI. Every host-side `prepare` command that
+# semantic-release runs inherits the list through the outer wrapper's --pass-denylist; the build
+# wrapper removes it from `build.sh`, and the containers `build.sh` starts get only the explicit
+# allowlist of scripts/release/in_container.sh, which never names it.
 #
 # When every commit since the last release is a type that releases nothing, `prepare` never
 # runs. The step after semantic-release then fails the job if the declared target has no tag
@@ -81,6 +101,11 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Scan the tracked tree and the commit history for private names
+        shell: bash
+        env:
+          PUBLISH_DENYLIST: ${{ secrets.PUBLISH_DENYLIST }}
+        run: python3 scripts/check_publish_denylist.py --tree --history
       - name: Install the release tools
         shell: bash
         run: python -m pip install --require-hashes -r scripts/release/host-requirements.txt
@@ -114,7 +139,8 @@ jobs:
           # The app is a bypass actor on dev; the default token is not, and could not push the
           # release commit and tag back to the protected branch.
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: npx semantic-release
+          PUBLISH_DENYLIST: ${{ secrets.PUBLISH_DENYLIST }}
+        run: python scripts/check_publish_denylist.py --run --pass-denylist -- npx semantic-release
       - name: Detect whether a release was published
         id: detect
         shell: bash

@@ -3,7 +3,7 @@
 Thanks for your interest. This repository holds adapters that expose Engrava
 through an agent framework's own memory interface. Before proposing a change,
 please check [README.md](README.md) for what belongs here: a bundle for an
-agent host belongs in `engrava-plugins`, and memory behaviour itself belongs in
+agent host does not belong here, and memory behaviour itself belongs in
 `engrava`.
 
 ## Setup

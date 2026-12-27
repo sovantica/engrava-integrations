@@ -51,21 +51,57 @@ def _checkout(job: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-@pytest.mark.parametrize("workflow", ["ci.yml", "secret-scan.yml"])
-def test_the_pipelines_run_on_pushes_and_pull_requests_to_dev(workflow: str) -> None:
-    """dev is the release trigger branch, so what lands there is built and scanned like main.
+PROTECTED = ["main", "dev", "release/**"]
 
-    Expected: in ci.yml and in secret-scan.yml, both the push and the pull_request trigger list
-    exactly the branches main, dev and release/**.
-    Source: the CI and secret-scan workflows' trigger blocks: pushes and pull requests to the
-    protected branches run the pipelines.
+
+@pytest.mark.parametrize(
+    ("workflow", "push_branches"),
+    [("ci.yml", ["dev"]), ("secret-scan.yml", PROTECTED)],
+    ids=["ci", "secret-scan"],
+)
+def test_the_pipelines_run_on_pull_requests_to_the_protected_branches_and_on_pushes_as_listed(
+    workflow: str, push_branches: list[str]
+) -> None:
+    """Pull requests start both pipelines for every protected branch; pushes start them as listed.
+
+    Expected: in ci.yml and in secret-scan.yml, the pull_request trigger lists exactly main, dev
+    and release/**; the push trigger of ci.yml lists dev only, and that of secret-scan.yml lists
+    main, dev and release/**.
+    Source: the CI and secret-scan workflows' trigger blocks: a pull request into main or a release
+    branch runs CI on the merge result, and a release branch is pushed together with its pull
+    request, so CI does not repeat it on the push; a tip pushed to main or release/** without a
+    pull request gets no CI run. The secret scan still covers every push.
     """
-    expected = {"branches": ["main", "dev", "release/**"]}
-    assert triggers(load_workflow(workflow)) == {"push": expected, "pull_request": expected}
+    assert triggers(load_workflow(workflow)) == {
+        "push": {"branches": push_branches},
+        "pull_request": {"branches": PROTECTED},
+    }
+
+
+def test_a_newer_push_to_a_pull_request_cancels_the_older_run_and_a_push_is_never_cancelled() -> (
+    None
+):
+    """The concurrency block is pinned to the exact strings that give that behaviour on GitHub.
+
+    Expected: ci.yml's workflow-level concurrency block is exactly the group
+    `ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}` and
+    `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`, and nothing else.
+    Source: GitHub's concurrency rules: a pull request's group is its number, so a newer run
+    cancels the older one; a push has no pull request number, so its group holds its own run id,
+    and cancel-in-progress is false for it. A test cannot run GitHub's expressions, and a plausible
+    edit breaks this silently (swapping the operands gives every pull request a group of its own;
+    GitHub compares strings without case, so a changed literal can still match), so the strings
+    are pinned exactly and any change has to be made on purpose in both places.
+    """
+    group = "ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}"
+    assert load_workflow("ci.yml").get("concurrency") == {
+        "group": group,
+        "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
+    }
 
 
 def test_the_hygiene_job_checks_the_record_against_the_tags_on_every_event() -> None:
-    """Every push and pull request is checked against the release tags, with full history.
+    """Pushes to dev and every pull request are checked against the release tags, with full history.
 
     Expected: the Repo hygiene job's checkout fetches full history (fetch-depth 0, which brings the
     tags); the job installs the runner's hash-pinned requirements file, with --require-hashes,

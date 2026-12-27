@@ -101,11 +101,12 @@ def test_the_notes_use_the_documented_sections_and_list_reverts() -> None:
 
 
 def test_the_plugins_run_in_the_documented_order_with_the_github_plugin_last() -> None:
-    """The preparation runs the target check, the changelog, the version write, the record and the
-    build, then commits.
+    """The preparation runs the target check, the changelog, the version write, the record, the
+    build and the archive scan, then commits.
 
     Expected: the plugin entries, in order, are the commit analyzer, the notes generator, exec,
-    changelog, exec, exec, exec, git and, last, github.
+    changelog, four more exec entries (version write, record, build, archive scan), git and, last,
+    github.
     Source: semantic-release's documented lifecycle: the plugins of a step run in the order listed
     and the step stops at the first failure, so this order is the order of the gates.
     """
@@ -115,6 +116,7 @@ def test_the_plugins_run_in_the_documented_order_with_the_github_plugin_last() -
         "@semantic-release/release-notes-generator",
         "@semantic-release/exec",
         "@semantic-release/changelog",
+        "@semantic-release/exec",
         "@semantic-release/exec",
         "@semantic-release/exec",
         "@semantic-release/exec",
@@ -138,9 +140,10 @@ def test_the_github_plugin_is_configured_not_to_open_failure_issues() -> None:
 def test_each_prepare_command_is_exactly_the_documented_one_with_nothing_appended() -> None:
     """A gate command with a suffix such as `|| true` would let a refusal pass.
 
-    Expected: the four exec plugins' prepareCmd values are exactly the target check, the version
-    write, the record check with --release, --online and --frozen, and the build script, each with
-    the computed version as its argument and nothing appended.
+    Expected: the five exec plugins' prepareCmd values are exactly the target check, the version
+    write, the record check with --release, --online and --frozen, the build script run under the
+    publish gate's --run wrapper, and the publish gate's scan of the wheel, the sdist and the
+    changelog, each with the computed version as its argument and nothing appended.
     Source: the exec plugin's documented behaviour: a prepareCmd's exit status fails the step, so
     the command string is the gate.
     """
@@ -156,7 +159,16 @@ def test_each_prepare_command_is_exactly_the_documented_one_with_nothing_appende
             "python scripts/release/check_compatibility_record.py "
             "--release ${nextRelease.version} --online --frozen"
         ),
-        "bash scripts/release/build.sh ${nextRelease.version}",
+        (
+            "python scripts/check_publish_denylist.py --run -- "
+            "bash scripts/release/build.sh ${nextRelease.version}"
+        ),
+        (
+            "python scripts/check_publish_denylist.py "
+            "--wheel dist/engrava_integrations-${nextRelease.version}-py3-none-any.whl "
+            "--sdist dist/engrava_integrations-${nextRelease.version}.tar.gz "
+            "--changelog CHANGELOG.md"
+        ),
     ]
 
 

@@ -1,17 +1,108 @@
-# engrava-integrations
+# Engrava Integrations
 
-Give your agent framework durable, searchable memory in
-[Engrava](https://github.com/sovantica/engrava), a memory database for AI
-agents, through the framework's own memory interface. You pass the adapter
-where the framework's built-in backend goes, and what your agent remembers
-becomes ordinary records in an Engrava store you can inspect.
+[![CI](https://github.com/sovantica/engrava-integrations/actions/workflows/ci.yml/badge.svg)](https://github.com/sovantica/engrava-integrations/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/engrava-integrations.svg)](https://pypi.org/project/engrava-integrations/)
+[![Python](https://img.shields.io/pypi/pyversions/engrava-integrations.svg)](https://pypi.org/project/engrava-integrations/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-- **OpenAI Agents SDK:** a `Session`, in place of `SQLiteSession`
-- **Google ADK:** a `BaseMemoryService`, in place of `InMemoryMemoryService` or `SqliteMemoryService`
-- **LangGraph:** a `BaseStore`, in place of `InMemoryStore` or `PostgresStore`
+**Agent memory you can open and read, for LangGraph, Google ADK and the OpenAI Agents SDK.**
 
-Support order for further frameworks is undecided; it will follow checks of
-each framework's interface and maintenance status.
+For Python developers who already have an agent and want to see what it remembers. Keep your framework and its
+memory interface, and change the backend. What the adapter stores becomes records in one SQLite file, which you
+can inspect and query with [Engrava](https://github.com/sovantica/engrava), the memory database for AI agents.
+
+![Terminal recording: demo.py saves two notes about Maria through the LangGraph store and prints them back, then engrava query lists both notes as a table from agent-memory.db.](https://raw.githubusercontent.com/sovantica/engrava-integrations/v0.1.1/docs/assets/engrava-integrations-demo.gif)
+
+- **No server and no account.** One file, opened inside your Python process.
+- **Your framework's own interface.** The adapter goes where the built-in memory goes. The differences are listed for
+  each adapter below.
+- **Open to look at.** List and search the stored records from the command line or from Python.
+- **Only what you need.** One extra per framework. MIT licence.
+
+| Framework | Use | In place of | Guide |
+|---|---|---|---|
+| LangGraph | `EngravaStore` | `InMemoryStore`, `PostgresStore` | [LangGraph](https://docs.engrava.ai/getting-started/langgraph/) |
+| Google ADK | `EngravaMemoryService` | `InMemoryMemoryService`, `SqliteMemoryService` | [Google ADK](https://docs.engrava.ai/getting-started/google-adk/) |
+| OpenAI Agents SDK | `EngravaSessionStore`, then `store.session(id)` | `SQLiteSession` | [OpenAI Agents SDK](https://docs.engrava.ai/getting-started/openai-agents-sdk/) |
+
+## Quick start
+
+No API key and no model needed. This one uses the LangGraph store; the guides above have an example for each framework.
+
+```bash
+pip install "engrava-integrations[langgraph]"
+```
+
+Save this as `engrava.yaml`:
+
+```yaml
+database:
+  path: ./agent-memory.db
+# Search by words only. Remove these lines when you set up an embedding provider.
+search:
+  default_vector_weight: 0
+```
+
+Save this as `demo.py` in the same folder, and run it:
+
+```python
+from engrava_integrations.langgraph import EngravaStore
+
+with EngravaStore.open("engrava.yaml") as store:
+    maria = ("maria", "preferences")
+    store.put(maria, "reports", {"text": "Maria prefers short bullet lists in weekly reports."})
+    store.put(maria, "release-day", {"text": "Releases ship on Tuesdays."})
+
+    print(store.get(maria, "release-day").value["text"])
+    print(store.search(maria, query="bullet lists")[0].value["text"])
+```
+
+```text
+Releases ship on Tuesdays.
+Maria prefers short bullet lists in weekly reports.
+```
+
+Now look at what your agent has stored:
+
+```bash
+engrava --db agent-memory.db query "SELECT source, essence FROM thought ORDER BY essence"
+```
+
+```text
+source           essence
+---------------  ---------------------------------------------------------------
+langgraph-store  {"text": "Maria prefers short bullet lists in weekly reports."}
+langgraph-store  {"text": "Releases ship on Tuesdays."}
+```
+
+In your graph, pass the store where you pass one today: `builder.compile(store=store)`.
+
+## Good to know
+
+- **The built-in store may be enough.** The frameworks' own SQLite stores keep data on disk too. Use Engrava when you
+  want to inspect and query what is stored.
+- **One writer per file.** Open one store per database file and share it inside your process.
+- **Search matches words** until you set up an [embedding provider](https://docs.engrava.ai/guides/embeddings/). A
+  LangGraph search also returns items that do not match, after the ranked ones, with score `None`. The OpenAI Agents
+  SDK adapter replays the conversation and has no search of its own.
+- **Google ADK memories keep text only,** and ADK saves a session to memory when you call `add_session_to_memory`.
+- **Three frameworks today.** Support order for further frameworks is undecided; it will follow checks of each
+  framework's interface and maintenance status.
+
+## The configuration file
+
+All three adapters open a store from the path of an Engrava config file,
+written `engrava.yaml` in the examples below, and there is no default
+location. The smallest working file is two lines:
+
+```yaml
+database:
+  path: ./agent-sessions.db
+```
+
+Use a database file dedicated to the adapter's records, separate from any file
+your agent also writes memories into. The full set of config keys is documented
+in the [Engrava README](https://github.com/sovantica/engrava).
 
 ## OpenAI Agents SDK session adapter
 
@@ -160,11 +251,14 @@ later.
 
 - an `INFO` line naming the config path and the database file it resolves
   to, showing where your conversation history lives on first use;
-- a `WARNING` when nothing will be embedded on write: no embedding provider
-  configured at all, **or** one configured with `auto_embed` off: session
-  records are stored and replayed normally but are written without a
-  vector. The warning names which of the two holds and points to
-  Engrava's embeddings guide;
+- an `INFO` line when nothing will be embedded on write because no embedding
+  provider is configured at all: session records are stored and replayed
+  normally but are written without a vector. That is an ordinary setup, so
+  it is not a warning. The message points to Engrava's embeddings guide;
+- a `WARNING` when a provider is configured with `auto_embed` off: the
+  configuration names a provider that a write never calls, so session
+  records are written without a vector. The message points to Engrava's
+  embeddings guide;
 - a `WARNING` when the store has a default TTL configured: session records
   get an expiry from it, and Engrava's TTL cleanup keeps every record this
   adapter writes, because all of them are pinned, so session history never
@@ -172,7 +266,7 @@ later.
 
 **An adapter reads the configuration file itself at open.** That read
 gives the database path in its `INFO` line and its embedding and TTL
-warnings, and, for the LangGraph store, the expansion-budget refusal and
+messages, and, for the LangGraph store, the expansion-budget refusal and
 the `collapse_pool_factor` its ranking window uses. Engrava's
 `from_config` then reads the file again to build the store, so a file
 replaced while a store opens can leave those apart from the store that
@@ -588,11 +682,11 @@ this project's own tests need them, to run a real compiled graph.
 `engrava-integrations` owns the framework-interface seam: library adapters
 implementing a framework's own memory interface (LangGraph `BaseStore`, Google
 ADK `BaseMemoryService`, OpenAI Agents SDK `Session`, CrewAI, LlamaIndex).
-`engrava-plugins` owns the harness seam: installable bundles for agent hosts.
-`engrava-mcp` owns the tool seam.
+Installable bundles for agent hosts (the harness seam) are not part of this
+repository. `engrava-mcp` owns the tool seam.
 
 "Integrations" is a wide word, so that split is checked rather than merely
-stated: [`docs/seam-boundary.md`](docs/seam-boundary.md) holds the canonical
+stated: [`docs/seam-boundary.md`](https://github.com/sovantica/engrava-integrations/blob/main/docs/seam-boundary.md) holds the canonical
 wording and `make gate` fails if this file stops carrying it.
 
 Two boundaries follow from it:
@@ -624,6 +718,20 @@ the highest version its declared range admitted at the time. A version published
 declared range is unverified until a release exercises it. `pyproject.toml` is authoritative for
 the ranges; this section reports them. `State` is `tested`, `unverified` or `broken`.
 
+### 0.1.1
+
+| Axis | Declared range | Floor exercised | Highest exercised | State |
+|---|---|---|---|---|
+| engrava | >=0.7.2,<0.9 | 0.7.2 | 0.8.1 | tested |
+| openai-agents (`[openai-agents]`) | >=0.22.0,<0.24 | 0.22.0 | 0.23.1 | tested |
+| google-adk (`[google-adk]`) | >=2.0.0,<3 | 2.0.0 | 2.17.1 | tested |
+| langgraph-checkpoint (`[langgraph]`) | >=2.1.0,<5 | 2.1.0 | 4.4.2 | tested |
+
+- Python: 3.11, 3.12, 3.13, 3.14
+- Format identifiers: OpenAI Agents session mapping 1; Google ADK memory mapping 1; LangGraph store mapping 1
+- Deprecated extras: none
+- Notes: Patch release: a missing embedding provider is logged at INFO instead of WARNING, and the README is fixed for the PyPI page.
+
 ### 0.1.0
 
 | Axis | Declared range | Floor exercised | Highest exercised | State |
@@ -640,7 +748,7 @@ the ranges; this section reports them. `State` is `tested`, `unverified` or `bro
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first, in particular `make install`,
+Read [CONTRIBUTING.md](https://github.com/sovantica/engrava-integrations/blob/main/CONTRIBUTING.md) first, in particular `make install`,
 which installs the development dependencies and this repository's git hooks, and
 `make check`, which runs the full local gate.
 
